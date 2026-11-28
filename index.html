@@ -13,7 +13,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-/* ============ SISTEM TEMA — v13.3 Tema Kolam Renang (28 Nov 2026) ============ */
+/* ============ SISTEM TEMA — v13.4 Tema Kolam Renang (28 Nov 2026) ============ */
 :root{
   --font-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -244,7 +244,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:var(--shadow);max-width:90vw;text-align:center}
-/* ============ SISTEM MOTION (v13.3) ============ */
+/* ============ SISTEM MOTION (v13.4) ============ */
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -411,7 +411,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.3 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.4 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -699,6 +699,20 @@ input[type=file]{font-size:13px}
           </div>
         </div>
       </div>
+      <div class="card hanya-pelatih" style="margin-top:16px">
+        <h3>Sesi Latihan Cepat</h3>
+        <div class="sub">Catat banyak waktu sekaligus, langsung di pinggir kolam. Ketik angka saja (cth: 3756 → 37.56), tekan Enter untuk loncat ke atlet berikut, lalu Simpan Semua. Gaya bisa diubah per atlet.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="field" style="min-width:150px;margin-bottom:0"><label class="lbl">Tanggal sesi</label><input type="date" id="sesiTanggal" class="input"></div>
+          <div class="field" style="margin-bottom:0"><label class="lbl">Jarak</label><select id="sesiJarak" class="input"><option>25m</option><option selected>50m</option><option>100m</option><option>200m</option><option>400m</option><option>800m</option><option>1500m</option></select></div>
+          <div class="field" style="margin-bottom:0"><label class="lbl">Gaya default</label><select id="sesiGaya" class="input" onchange="sesiGantiGayaDefault()"><option value="FR">Bebas</option><option value="BR">Dada</option><option value="BK">Punggung</option><option value="BU">Kupu-Kupu</option><option value="IM">Ganti</option></select></div>
+          <div class="field" style="flex:1;min-width:160px;margin-bottom:0"><label class="lbl">Cari atlet</label><input id="sesiCari" class="input" placeholder="Ketik nama…" autocomplete="off" oninput="renderSesiCepat()"></div>
+          <button class="btn primary" id="btnSimpanSesi" onclick="simpanSesiCepat()">Simpan Semua (0)</button>
+          <button class="btn ghost" onclick="bersihkanSesiCepat()">Bersihkan</button>
+        </div>
+        <div class="small muted" id="sesiInfo" style="margin:10px 0 0"></div>
+        <div class="tbl-wrap" style="margin-top:10px;max-height:520px;overflow-y:auto"><table class="tbl"><thead><tr><th>Atlet</th><th style="width:130px">Gaya</th><th style="width:160px">Waktu</th><th style="width:44px"></th></tr></thead><tbody id="sesiBody"></tbody></table></div>
+      </div>
     </section>
   </div>
 </div>
@@ -958,7 +972,7 @@ input[type=file]{font-size:13px}
 </div>
 <script>
 /* =================================================================
-   ACS HUB v13.3 — tema klub renang (28 Nov 2026)
+   ACS HUB v13.4 — tema klub renang (28 Nov 2026)
    Backend: Kode.gs v12.1 (tidak diubah). Semua data dari API.
    ================================================================= */
 "use strict";
@@ -3196,6 +3210,7 @@ function siapkanViewInput(){
     $("wktNamaHidden").value=currentLoadedProfil.namaPanggilan;
     $("wktNamaInput").value=(currentLoadedProfil.namaLengkap||"")+" ("+currentLoadedProfil.namaPanggilan+")";
   }
+  renderSesiCepat();
 }
 function bukaPanelWaktu(){
   navKe("input");
@@ -3330,6 +3345,9 @@ function bacaFileExcelBestTime(file){
         else if(eventDesc.includes("BUTTERFLY")||eventDesc.includes("KUPU")) kodeGaya="BU";
         else if(eventDesc.includes("MEDLEY")||eventDesc.includes("GANTI")) kodeGaya="IM";
         var waktuClean=timeStr.replace(/^00:/,"").replace(/^0/,"");
+        /* Normalisasi "m.ss.cc" -> "m:ss.cc" (bug v13.3: "2.02.84" terbaca 2,02 detik). */
+        var mTripX=waktuClean.match(/^(\d+)\.(\d{1,2})\.(\d{1,2})$/);
+        if(mTripX) waktuClean=mTripX[1]+":"+mTripX[2]+"."+mTripX[3];
         parsedImportDataList.push({namaAtlet:namaPanggilan, namaLengkap:namaLengkap, nomorLomba:jarak+" "+kodeGaya, tanggal:formattedTanggal, waktu:waktuClean, status:statusEventExcel, checked:true});
       });
       showLoading(false);
@@ -3413,9 +3431,12 @@ function prosesAnalisisTeksKejuaraan(){
         if(matchedAtletObj||hasAcsClubName){
           var athleteChunk=lines.slice(i,Math.min(lines.length,i+3)).join(" ");
           if(/\b(DQ|NS|DNF|SCR)\b/i.test(athleteChunk)) continue;
-          var timeMatches=athleteChunk.match(/(\d{1,2}:\d{2}[\.,]\d{2}|\d{1,2}[\.,]\d{2})/g);
+          var timeMatches=athleteChunk.match(/(\d{1,2}:\d{2}[\.,]\d{2}|\d{1,2}\.\d{2}\.\d{2}|\d{1,2}[\.,]\d{2})/g);
           if(timeMatches&&timeMatches.length>0){
             var waktuFinal=timeMatches[0].replace(",",".");
+            /* Normalisasi "m.ss.cc" -> "m:ss.cc" (bug v13.3: "2.02.84" terbaca 2,02 detik). */
+            var mTrip=waktuFinal.match(/^(\d+)\.(\d{1,2})\.(\d{1,2})$/);
+            if(mTrip) waktuFinal=mTrip[1]+":"+mTrip[2]+"."+mTrip[3];
             var namaKey=matchedAtletObj?matchedAtletObj.panggilan:"";
             var namaLengkapDisp=matchedAtletObj?matchedAtletObj.lengkap:"";
             if(!namaKey){
@@ -3475,6 +3496,115 @@ function eksekusiSimpanMasal(){
         if(currentLoadedProfil) openAthleteProfile(currentLoadedProfil.namaPanggilan);
         else muatAwalSistem();
       });
+    }, gagalServer);
+  });
+}
+
+/* ---------- SESI LATIHAN CEPAT (v13.4) ---------- */
+/* Isi sesiData: { panggilan: {gaya, waktu, manual} } — manual=true bila gaya baris
+   diubah sendiri, agar ganti gaya default tidak menimpa pilihan per atlet. */
+var sesiData={};
+function sesiOpsiGaya(terpilih){
+  var h="";
+  ["FR","BR","BK","BU","IM"].forEach(function(g){
+    h+='<option value="'+g+'"'+(g===terpilih?' selected':'')+'>'+(GAYA_NAMA[g]||g)+'</option>';
+  });
+  return h;
+}
+function renderSesiCepat(){
+  var box=$("sesiBody"); if(!box) return;
+  if(!$("sesiTanggal").value) $("sesiTanggal").value=hariIniISO();
+  var cari=($("sesiCari").value||"").toLowerCase().trim();
+  var gayaDef=$("sesiGaya").value||"FR";
+  var list=(globalMasterAtletList||[]).slice().filter(function(a){
+    if(!cari) return true;
+    return ((a.panggilan||"")+" "+(a.lengkap||"")).toLowerCase().indexOf(cari)!==-1;
+  });
+  list.sort(function(a,b){ return String(a.panggilan||"").localeCompare(String(b.panggilan||"")); });
+  var h="";
+  list.forEach(function(a){
+    var key=a.panggilan;
+    if(!sesiData[key]) sesiData[key]={gaya:gayaDef, waktu:"", manual:false};
+    var d=sesiData[key];
+    h+='<tr data-key="'+esc(key)+'"><td><b>'+esc(a.lengkap||key)+'</b><br><span class="muted small">'+esc(key)+'</span></td>'
+      +'<td><select class="input sesi-gaya" data-key="'+esc(key)+'">'+sesiOpsiGaya(d.gaya)+'</select></td>'
+      +'<td><input class="input mono sesi-waktu" data-key="'+esc(key)+'" inputmode="numeric" placeholder="cth: 37.56" autocomplete="off" value="'+esc(d.waktu)+'"></td>'
+      +'<td class="sesi-status" style="text-align:center"></td></tr>';
+  });
+  if(!list.length) h='<tr><td colspan="4" class="empty">Tidak ada atlet yang cocok.</td></tr>';
+  box.innerHTML=h;
+  box.querySelectorAll(".sesi-gaya").forEach(function(sel){
+    sel.addEventListener("change", function(){
+      var k=sel.dataset.key;
+      if(!sesiData[k]) sesiData[k]={gaya:"FR", waktu:"", manual:false};
+      sesiData[k].gaya=sel.value; sesiData[k].manual=true;
+    });
+  });
+  box.querySelectorAll(".sesi-waktu").forEach(function(el){
+    pasangMaskWaktu(el, null);
+    el.addEventListener("input", function(){
+      var k=el.dataset.key;
+      if(!sesiData[k]) sesiData[k]={gaya:$("sesiGaya").value||"FR", waktu:"", manual:false};
+      sesiData[k].waktu=el.value;
+      hitungSesiTerisi();
+    });
+    el.addEventListener("keydown", function(e){
+      if(e.key==="Enter"){
+        e.preventDefault();
+        var inputs=box.querySelectorAll(".sesi-waktu");
+        var i=Array.prototype.indexOf.call(inputs, el);
+        if(inputs[i+1]){ inputs[i+1].focus(); inputs[i+1].select(); }
+      }
+    });
+  });
+  hitungSesiTerisi();
+}
+function hitungSesiTerisi(){
+  var terisi=Object.keys(sesiData).filter(function(k){ return sesiData[k].waktu && String(sesiData[k].waktu).trim()!==""; }).length;
+  var btn=$("btnSimpanSesi"); if(btn) btn.textContent="Simpan Semua ("+terisi+")";
+  var info=$("sesiInfo");
+  if(info) info.textContent=terisi? (terisi+" waktu terisi — tekan Simpan Semua untuk menyimpan sekaligus.") : "Belum ada waktu terisi. Isi waktu atlet yang berenang saja; baris kosong tidak disimpan.";
+}
+function sesiGantiGayaDefault(){
+  var def=$("sesiGaya").value;
+  Object.keys(sesiData).forEach(function(k){ if(!sesiData[k].manual) sesiData[k].gaya=def; });
+  renderSesiCepat();
+}
+function bersihkanSesiCepat(){
+  sesiData={};
+  renderSesiCepat();
+  toast("Form sesi dibersihkan.");
+}
+function simpanSesiCepat(){
+  var tgl=$("sesiTanggal").value;
+  if(!tgl){ showAlert("Tanggal kosong","Pilih tanggal sesi dulu."); return; }
+  var jarak=$("sesiJarak").value;
+  var items=[];
+  Object.keys(sesiData).forEach(function(key){
+    var d=sesiData[key];
+    if(d.waktu && String(d.waktu).trim()!==""){
+      var atlet=(globalMasterAtletList||[]).find(function(a){ return a.panggilan===key; });
+      items.push({namaAtlet:key, namaLengkap:atlet?atlet.lengkap:key, nomorLomba:jarak+" "+d.gaya, tanggal:formatKeIndo(tgl), waktu:String(d.waktu).trim(), status:"Latihan", checked:true});
+    }
+  });
+  if(!items.length){ showAlert("Belum ada waktu","Isi minimal 1 waktu dulu."); return; }
+  showConfirm("Simpan Sesi Latihan","Akan menyimpan "+items.length+" waktu latihan ("+jarak+", tanggal "+formatKeIndo(tgl)+"). Lanjutkan?","Ya, Simpan").then(function(ya){
+    if(!ya) return;
+    showLoading(true,"Menyimpan "+items.length+" waktu…");
+    panggilBackend("simpanWaktuLatihanMasal", [getToken(), items]).then(function(resBackend){
+      showLoading(false);
+      if(tanganiResError(resBackend)) return;
+      var ditolakIdx={};
+      (resBackend.rincianDitolak||[]).forEach(function(r){ ditolakIdx[(r.baris||1)-1]=r.alasan||"Ditolak"; });
+      var gagal=[];
+      items.forEach(function(it, idx){
+        if(ditolakIdx[idx]) gagal.push(it.namaAtlet+" ("+it.nomorLomba+" "+it.waktu+"): "+ditolakIdx[idx]);
+        else if(sesiData[it.namaAtlet]) sesiData[it.namaAtlet].waktu="";
+      });
+      renderSesiCepat();
+      var pesan="Berhasil menyimpan "+(resBackend.disimpan||0)+" waktu.";
+      if(resBackend.ditolak) pesan+=" "+resBackend.ditolak+" baris ditolak dan tetap tampil di form:\n"+gagal.slice(0,5).join("\n");
+      showAlert("Sesi Tersimpan", pesan);
     }, gagalServer);
   });
 }
