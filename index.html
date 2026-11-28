@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark" data-accent="teal">
+<html lang="id" data-theme="light" data-accent="kolam">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0284c7">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=&quot;http://www.w3.org/2000/svg&quot;%20viewBox=&quot;0%200%2064%2064&quot;%20role=&quot;img&quot;%20aria-label=&quot;Logo%20ACS%20Banjarnegara&quot;%3E%20%3Cdefs%3E%20%3ClinearGradient%20id=&quot;kolam&quot;%20x1=&quot;0&quot;%20y1=&quot;0&quot;%20x2=&quot;0&quot;%20y2=&quot;1&quot;%3E%20%3Cstop%20offset=&quot;0&quot;%20stop-color=&quot;%2338bdf8&quot;/%3E%20%3Cstop%20offset=&quot;.55&quot;%20stop-color=&quot;%230284c7&quot;/%3E%20%3Cstop%20offset=&quot;1&quot;%20stop-color=&quot;%23075985&quot;/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width=&quot;64&quot;%20height=&quot;64&quot;%20rx=&quot;15&quot;%20fill=&quot;url(%23kolam)&quot;/%3E%20%3Cg%20fill=&quot;none&quot;%20stroke=&quot;%23ffffff&quot;%20stroke-linecap=&quot;round&quot;%3E%20%3Cpath%20d=&quot;M30%2029%20Q38%2016%2049%2015&quot;%20stroke-width=&quot;4&quot;/%3E%20%3Cpath%20d=&quot;M14%2033%20Q26%2027%2041%2031&quot;%20stroke-width=&quot;5&quot;/%3E%20%3Cpath%20d=&quot;M41%2031%20L51%2036&quot;%20stroke-width=&quot;4&quot;/%3E%20%3Cpath%20d=&quot;M41%2031%20L50%2025&quot;%20stroke-width=&quot;4&quot;/%3E%20%3C/g%3E%20%3Ccircle%20cx=&quot;26&quot;%20cy=&quot;22&quot;%20r=&quot;5&quot;%20fill=&quot;%23ffffff&quot;/%3E%20%3Ccircle%20cx=&quot;55&quot;%20cy=&quot;12&quot;%20r=&quot;1.8&quot;%20fill=&quot;%23ffffff&quot;%20opacity=&quot;.9&quot;/%3E%20%3Ccircle%20cx=&quot;58&quot;%20cy=&quot;20&quot;%20r=&quot;1.4&quot;%20fill=&quot;%23ffffff&quot;%20opacity=&quot;.7&quot;/%3E%20%3Cg%20fill=&quot;none&quot;%20stroke=&quot;%23ffffff&quot;%20stroke-linecap=&quot;round&quot;%20stroke-width=&quot;3&quot;%3E%20%3Cpath%20d=&quot;M8%2044%20Q13%2040%2018%2044%20T28%2044%20T38%2044%20T48%2044%20T56%2044&quot;%20opacity=&quot;.95&quot;/%3E%20%3Cpath%20d=&quot;M10%2051%20Q15%2047%2020%2051%20T30%2051%20T40%2051%20T50%2051&quot;%20opacity=&quot;.65&quot;/%3E%20%3Cpath%20d=&quot;M14%2057%20Q19%2054%2024%2057%20T34%2057%20T44%2057&quot;%20opacity=&quot;.4&quot;/%3E%20%3C/g%3E%20%3C/svg%3E">
 <title>ACS HUB — Rapot Digital ACS Banjarnegara</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,49 +13,51 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-/* ============ SISTEM TEMA (dari mockup, disetujui Ndaru 15 Nov 2026) ============ */
+/* ============ SISTEM TEMA — v13.2 Tema Kolam Renang (28 Nov 2026) ============ */
 :root{
   --font-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --radius:16px; --radius-sm:10px;
   --shadow:0 10px 30px rgba(0,0,0,.18);
+  /* Ombak untuk hero & login (SVG inline, putih) */
+  --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M0 12 Q15 4 30 12 T60 12 T90 12 T120 12 V24 H0 Z' fill='%23ffffff'/%3E%3C/svg%3E");
 }
 html[data-theme="light"]{
-  --bg:#eef3f3; --bg-2:#e2ebeb; --surface:#ffffff; --surface-2:#f4f8f8;
-  --ink:#0d2126; --ink-2:#47616a; --ink-3:#7d939c; --line:#d8e3e5;
-  --accent:#0e7c86; --accent-2:#0a5d66; --accent-soft:rgba(14,124,134,.10);
-  --danger:#c0392b; --danger-soft:rgba(192,57,43,.10);
-  --amber:#b45309; --amber-soft:rgba(180,83,9,.10);
-  --green:#15803d; --green-soft:rgba(21,128,61,.10);
-  --blue:#1d4ed8; --blue-soft:rgba(29,78,216,.10);
-  --hero-1:#0e7c86; --hero-2:#0a5d66;
+  --bg:#e6f4fa; --bg-2:#d3eaf3; --surface:#ffffff; --surface-2:#eef8fc;
+  --ink:#06283d; --ink-2:#3d6478; --ink-3:#7ba3b5; --line:#c8e0ea;
+  --accent:#0284c7; --accent-2:#0369a1; --accent-soft:rgba(2,132,199,.10);
+  --danger:#dc2626; --danger-soft:rgba(220,38,38,.10);
+  --amber:#d97706; --amber-soft:rgba(217,119,6,.10);
+  --green:#059669; --green-soft:rgba(5,150,105,.10);
+  --blue:#2563eb; --blue-soft:rgba(37,99,235,.10);
+  --hero-1:#075985; --hero-2:#0ea5e9;
 }
 html[data-theme="dark"]{
-  --bg:#0a1518; --bg-2:#0e1d21; --surface:#122329; --surface-2:#0f1f24;
-  --ink:#e9f3f4; --ink-2:#a7bfc6; --ink-3:#6f8a93; --line:#22393f;
-  --accent:#2ba3ae; --accent-2:#0e7c86; --accent-soft:rgba(43,163,174,.14);
-  --danger:#ef6a5e; --danger-soft:rgba(239,106,94,.14);
-  --amber:#f5a623; --amber-soft:rgba(245,166,35,.14);
+  --bg:#04121f; --bg-2:#082033; --surface:#0a2536; --surface-2:#0d2f45;
+  --ink:#e6f4fa; --ink-2:#9dc3d6; --ink-3:#5f8ba3; --line:#16394f;
+  --accent:#38bdf8; --accent-2:#0284c7; --accent-soft:rgba(56,189,248,.14);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,.14);
+  --amber:#fbbf24; --amber-soft:rgba(251,191,36,.14);
   --green:#34d399; --green-soft:rgba(52,211,153,.14);
   --blue:#60a5fa; --blue-soft:rgba(96,165,250,.14);
-  --hero-1:#123f45; --hero-2:#0e7c86;
+  --hero-1:#082f49; --hero-2:#0284c7;
 }
-/* Aksen (5) — berlaku untuk light & dark */
-html[data-accent="teal"]{ --accent:#0e7c86; --accent-2:#0a5d66; }
-html[data-theme="dark"][data-accent="teal"]{ --accent:#2ba3ae; --accent-2:#0e7c86; }
-html[data-accent="biru"]{ --accent:#2470c9; --accent-2:#1a56a0; }
-html[data-theme="dark"][data-accent="biru"]{ --accent:#4d8fdd; --accent-2:#2470c9; }
-html[data-accent="senja"]{ --accent:#dd6318; --accent-2:#b44d0e; }
-html[data-theme="dark"][data-accent="senja"]{ --accent:#ec7f37; --accent-2:#c25a12; }
-html[data-accent="bata"]{ --accent:#bc4230; --accent-2:#963325; }
-html[data-theme="dark"][data-accent="bata"]{ --accent:#d95f4b; --accent-2:#b03e2b; }
-html[data-accent="lumut"]{ --accent:#4c7a45; --accent-2:#3a6134; }
-html[data-theme="dark"][data-accent="lumut"]{ --accent:#74a568; --accent-2:#4c7a45; }
-html[data-accent="teal"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
-html[data-accent="biru"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
-html[data-accent="senja"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
-html[data-accent="bata"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
-html[data-accent="lumut"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
+/* Aksen (5) — keluarga air, berlaku untuk light & dark */
+html[data-accent="kolam"]{ --accent:#0284c7; --accent-2:#0369a1; }
+html[data-theme="dark"][data-accent="kolam"]{ --accent:#38bdf8; --accent-2:#0284c7; }
+html[data-accent="aqua"]{ --accent:#0891b2; --accent-2:#0e7490; }
+html[data-theme="dark"][data-accent="aqua"]{ --accent:#22d3ee; --accent-2:#0891b2; }
+html[data-accent="ombak"]{ --accent:#1d4ed8; --accent-2:#1e40af; }
+html[data-theme="dark"][data-accent="ombak"]{ --accent:#60a5fa; --accent-2:#1d4ed8; }
+html[data-accent="karang"]{ --accent:#e11d48; --accent-2:#be123c; }
+html[data-theme="dark"][data-accent="karang"]{ --accent:#fb7185; --accent-2:#e11d48; }
+html[data-accent="pasir"]{ --accent:#b45309; --accent-2:#92400e; }
+html[data-theme="dark"][data-accent="pasir"]{ --accent:#fbbf24; --accent-2:#b45309; }
+html[data-accent="kolam"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
+html[data-accent="aqua"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
+html[data-accent="ombak"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
+html[data-accent="karang"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
+html[data-accent="pasir"]{ --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent); }
 
 /* ============ DASAR ============ */
 *{box-sizing:border-box}
@@ -73,20 +77,26 @@ img{max-width:100%}
 
 /* ============ SHELL APLIKASI ============ */
 .app{display:flex;min-height:100vh}
-.side{width:236px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
-.brand-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--hero-1),var(--hero-2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex-shrink:0}
-.brand b{font-size:16px;display:block;line-height:1.2}
-.brand span{font-size:11px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase}
-.side-cat{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);padding:12px 10px 6px}
-.side-link{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;color:var(--ink-2);font-size:14px;font-weight:600}
+.side{width:236px;flex-shrink:0;background:linear-gradient(180deg,#052a45 0%,#074a6e 100%);border-right:1px solid #074a6e;padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid rgba(255,255,255,.16);margin-bottom:12px}
+.brand-mark{width:42px;height:42px;border-radius:12px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 10px rgba(2,132,199,.45)}
+.brand-mark svg{width:100%;height:100%;display:block}
+.brand b{font-size:16px;display:block;line-height:1.2;color:#fff}
+.brand span{font-size:11px;color:#8fbcd4;letter-spacing:.08em;text-transform:uppercase}
+.side-cat{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7fb3cc;padding:12px 10px 6px}
+.side-link{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;color:#cfe8f3;font-size:14px;font-weight:600}
 .side-link svg{width:18px;height:18px;flex-shrink:0}
-.side-link:hover{background:var(--surface-2);color:var(--ink)}
-.side-link.active{background:var(--accent-soft);color:var(--accent)}
-.side-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.side-link:hover{background:rgba(255,255,255,.08);color:#fff}
+.side-link.active{background:rgba(56,189,248,.20);color:#a5e3ff}
+.side-foot{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:6px}
+.side-foot .muted{color:#8fbcd4}
+.side .badge-role.coach{background:rgba(56,189,248,.22);color:#a5e3ff}
+.side .badge-role.wali{background:rgba(96,165,250,.22);color:#bfdbfe}
+.side .btn.ghost{border-color:rgba(255,255,255,.28);color:#e6f4fa}
+.side .btn.ghost:hover{border-color:rgba(255,255,255,.55)}
 .main{flex:1;min-width:0;padding:22px 26px 96px}
 .topbar{display:none;align-items:center;gap:10px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
-.topbar .brand-mark{width:34px;height:34px;font-size:15px}
+.topbar .brand-mark{width:34px;height:34px}
 .topbar b{font-size:15px}
 .topbar .spacer{flex:1}
 .view{max-width:1060px;margin:0 auto}
@@ -103,7 +113,8 @@ img{max-width:100%}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden}
+.stat:before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,#0284c7 0 14px,#bae6fd 14px 20px,#f43f5e 20px 34px,#bae6fd 34px 40px)}
 .stat .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
 .stat .val{font-size:24px;font-weight:800;margin-top:4px;font-family:var(--font-mono)}
 .stat .note{font-size:12px;color:var(--ink-2);margin-top:2px}
@@ -154,7 +165,7 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin
 .swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .swatch.active{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 table.tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);padding:8px 10px;border-bottom:1px solid var(--line)}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface-2)}
 .tbl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tbl tr:hover td{background:var(--surface-2)}
 .tbl-wrap{overflow-x:auto;margin:0 -6px;padding:0 6px}
@@ -197,8 +208,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .step.done .dot{background:var(--accent);color:#fff}
 .timer-face{font-family:var(--font-mono);font-size:34px;font-weight:700;text-align:center;padding:14px 0;letter-spacing:.02em}
 .a3{border:2px dashed var(--line);border-radius:12px;padding:16px;background:var(--surface-2)}
-.hero{background:linear-gradient(135deg,var(--hero-1),var(--hero-2));border-radius:var(--radius);padding:22px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:18px 18px;pointer-events:none}
+.hero{background:linear-gradient(120deg,#075985 0%,#0284c7 52%,#0ea5e9 100%);border-radius:var(--radius);padding:22px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:var(--wave) repeat-x;background-size:120px 26px;opacity:.28;pointer-events:none}
+.hero:after{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 2px,transparent 2px 56px),radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:auto,22px 22px;pointer-events:none}
 .hero h2{font-size:21px;position:relative;z-index:1}
 .hero p{opacity:.9;font-size:13px;margin-top:4px;position:relative;z-index:1}
 .hero .btn{position:relative;z-index:1;margin-top:12px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff}
@@ -232,7 +244,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:var(--shadow);max-width:90vw;text-align:center}
-/* ============ SISTEM MOTION (v13.1) ============ */
+/* ============ SISTEM MOTION (v13.2) ============ */
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -317,10 +329,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 @media (prefers-reduced-motion: reduce){
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
-/* Login */
-.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,var(--hero-1),var(--bg) 65%)}
-.login-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;width:100%;max-width:400px;box-shadow:var(--shadow)}
-.login-card .brand-mark{width:54px;height:54px;font-size:22px;border-radius:14px}
+/* Login — air kolam + ombak + gelembung */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden;background:linear-gradient(165deg,#38bdf8 0%,#0284c7 34%,#075985 68%,#0c4a6e 100%)}
+.login-wrap:before{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;background:var(--wave) repeat-x;background-size:180px 150px;opacity:.16;pointer-events:none}
+.login-wrap:after{content:"";position:absolute;width:340px;height:340px;right:-70px;top:-90px;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.28) 0 42px,transparent 43px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.18) 0 26px,transparent 27px),radial-gradient(circle at 45% 80%,rgba(255,255,255,.14) 0 16px,transparent 17px);pointer-events:none;animation:bubbleFloat 9s ease-in-out infinite alternate}
+@keyframes bubbleFloat{from{transform:translateY(0)}to{transform:translateY(26px)}}
+.login-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;width:100%;max-width:400px;box-shadow:var(--shadow);position:relative;z-index:1}
+.login-card .brand-mark{width:54px;height:54px;border-radius:14px}
 .empty{padding:26px 10px;text-align:center;color:var(--ink-3);font-size:13px;font-style:italic}
 .badge-role{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;border:1px solid var(--line)}
 .badge-role.coach{background:var(--accent-soft);color:var(--accent);border-color:transparent}
@@ -365,7 +380,7 @@ input[type=file]{font-size:13px}
 <div id="loginWrap" class="login-wrap" hidden>
   <div class="login-card">
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:6px">
-      <div class="brand-mark">ACS</div>
+      <div class="brand-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgKolam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#0284c7"/><stop offset="1" stop-color="#075985"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lgKolam)"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M30 29 Q38 16 49 15" stroke-width="4"/><path d="M14 33 Q26 27 41 31" stroke-width="5"/><path d="M41 31 L51 36" stroke-width="4"/><path d="M41 31 L50 25" stroke-width="4"/></g><circle cx="26" cy="22" r="5" fill="#fff"/><circle cx="55" cy="12" r="1.8" fill="#fff" opacity=".9"/><circle cx="58" cy="20" r="1.4" fill="#fff" opacity=".7"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3"><path d="M8 44 Q13 40 18 44 T28 44 T38 44 T48 44 T56 44" opacity=".95"/><path d="M10 51 Q15 47 20 51 T30 51 T40 51 T50 51" opacity=".65"/><path d="M14 57 Q19 54 24 57 T34 57 T44 57" opacity=".4"/></g></svg></div>
       <div><b style="font-size:18px">ACS HUB</b><br><span class="small muted">Rapot Digital · ACS Banjarnegara</span></div>
     </div>
     <p class="small muted" style="margin:10px 0 18px">Masuk dengan akun pelatih atau wali atlet.</p>
@@ -379,7 +394,7 @@ input[type=file]{font-size:13px}
 <!-- ============ APP ============ -->
 <div id="appWrap" class="app" hidden>
   <aside class="side">
-    <div class="brand"><div class="brand-mark">ACS</div><div><b>ACS HUB</b><span>Rapot Digital</span></div></div>
+    <div class="brand"><div class="brand-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgKolam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#0284c7"/><stop offset="1" stop-color="#075985"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lgKolam)"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M30 29 Q38 16 49 15" stroke-width="4"/><path d="M14 33 Q26 27 41 31" stroke-width="5"/><path d="M41 31 L51 36" stroke-width="4"/><path d="M41 31 L50 25" stroke-width="4"/></g><circle cx="26" cy="22" r="5" fill="#fff"/><circle cx="55" cy="12" r="1.8" fill="#fff" opacity=".9"/><circle cx="58" cy="20" r="1.4" fill="#fff" opacity=".7"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3"><path d="M8 44 Q13 40 18 44 T28 44 T38 44 T48 44 T56 44" opacity=".95"/><path d="M10 51 Q15 47 20 51 T30 51 T40 51 T50 51" opacity=".65"/><path d="M14 57 Q19 54 24 57 T34 57 T44 57" opacity=".4"/></g></svg></div><div><b>ACS HUB</b><span>Rapot Digital</span></div></div>
     <div class="side-cat">Menu Utama</div>
     <button class="side-link" data-nav="dashboard" onclick="navKe('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
     <button class="side-link" data-nav="atlet" onclick="navKe('atlet')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Data Atlet</button>
@@ -396,15 +411,16 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
+      <div class="small muted">ACS HUB v13.2 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           <button class="btn sm ghost" id="btnModeTema" onclick="toggleModeTema()">🌙 Gelap</button>
-          <button class="swatch" data-accent="teal" style="background:#0e7c86" title="Teal" onclick="setAksen('teal')"></button>
-          <button class="swatch" data-accent="biru" style="background:#2470c9" title="Biru" onclick="setAksen('biru')"></button>
-          <button class="swatch" data-accent="senja" style="background:#dd6318" title="Senja" onclick="setAksen('senja')"></button>
-          <button class="swatch" data-accent="bata" style="background:#bc4230" title="Bata" onclick="setAksen('bata')"></button>
-          <button class="swatch" data-accent="lumut" style="background:#4c7a45" title="Lumut" onclick="setAksen('lumut')"></button>
+          <button class="swatch" data-accent="kolam" style="background:#0284c7" title="Kolam" onclick="setAksen('kolam')"></button>
+          <button class="swatch" data-accent="aqua" style="background:#0891b2" title="Aqua" onclick="setAksen('aqua')"></button>
+          <button class="swatch" data-accent="ombak" style="background:#1d4ed8" title="Ombak" onclick="setAksen('ombak')"></button>
+          <button class="swatch" data-accent="karang" style="background:#e11d48" title="Karang" onclick="setAksen('karang')"></button>
+          <button class="swatch" data-accent="pasir" style="background:#b45309" title="Pasir" onclick="setAksen('pasir')"></button>
         </div>
       </div>
     </div>
@@ -412,7 +428,7 @@ input[type=file]{font-size:13px}
 
   <div class="main">
     <div class="topbar">
-      <div class="brand-mark">ACS</div><b>ACS HUB</b>
+      <div class="brand-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgKolam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#0284c7"/><stop offset="1" stop-color="#075985"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lgKolam)"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M30 29 Q38 16 49 15" stroke-width="4"/><path d="M14 33 Q26 27 41 31" stroke-width="5"/><path d="M41 31 L51 36" stroke-width="4"/><path d="M41 31 L50 25" stroke-width="4"/></g><circle cx="26" cy="22" r="5" fill="#fff"/><circle cx="55" cy="12" r="1.8" fill="#fff" opacity=".9"/><circle cx="58" cy="20" r="1.4" fill="#fff" opacity=".7"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3"><path d="M8 44 Q13 40 18 44 T28 44 T38 44 T48 44 T56 44" opacity=".95"/><path d="M10 51 Q15 47 20 51 T30 51 T40 51 T50 51" opacity=".65"/><path d="M14 57 Q19 54 24 57 T34 57 T44 57" opacity=".4"/></g></svg></div><b>ACS HUB</b>
       <span class="spacer"></span>
       <span id="badgeAksesTop" class="badge-role coach">PELATIH</span>
       <button class="btn sm ghost" onclick="bukaSettings()">⚙️</button>
@@ -940,7 +956,7 @@ input[type=file]{font-size:13px}
 </div>
 <script>
 /* =================================================================
-   ACS HUB v13 — frontend rebuild dari nol (desain mockup 15 Nov 2026)
+   ACS HUB v13.2 — tema klub renang (28 Nov 2026)
    Backend: Kode.gs v12.1 (tidak diubah). Semua data dari API.
    ================================================================= */
 "use strict";
@@ -972,8 +988,8 @@ function showLoading(status, teks, subTeks){ var l=$("globalLoader"); if(status)
 
 /* ---------- tema (mockup: data-theme + data-accent, localStorage) ---------- */
 var TEMA_KEY="ACS_TEMA_V13";
-function terapkanTema(){ var t={mode:"dark",accent:"teal"}; try{ var s=JSON.parse(localStorage.getItem(TEMA_KEY)||"null"); if(s){ t.mode=s.mode||"dark"; t.accent=s.accent||"teal"; } }catch(e){} document.documentElement.setAttribute("data-theme", t.mode); document.documentElement.setAttribute("data-accent", t.accent); var b=$("btnModeTema"); if(b) b.textContent=(t.mode==="dark"?"🌙 Gelap":"☀️ Terang"); document.querySelectorAll(".swatch").forEach(function(sw){ sw.classList.toggle("active", sw.getAttribute("data-accent")===t.accent); }); if(typeof __g3d!=="undefined" && __g3d && __g3dPoints.length){ renderGrafik(__g3dPoints.slice()); } }
-function simpanTema(mode, accent){ var cur={mode:document.documentElement.getAttribute("data-theme")||"dark", accent:document.documentElement.getAttribute("data-accent")||"teal"}; if(mode) cur.mode=mode; if(accent) cur.accent=accent; localStorage.setItem(TEMA_KEY, JSON.stringify(cur)); terapkanTema(); }
+function terapkanTema(){ var t={mode:"light",accent:"kolam"}; try{ var s=JSON.parse(localStorage.getItem(TEMA_KEY)||"null"); if(s){ t.mode=s.mode||"light"; t.accent=s.accent||"kolam"; } }catch(e){} document.documentElement.setAttribute("data-theme", t.mode); document.documentElement.setAttribute("data-accent", t.accent); var b=$("btnModeTema"); if(b) b.textContent=(t.mode==="dark"?"🌙 Gelap":"☀️ Terang"); document.querySelectorAll(".swatch").forEach(function(sw){ sw.classList.toggle("active", sw.getAttribute("data-accent")===t.accent); }); if(typeof __g3d!=="undefined" && __g3d && __g3dPoints.length){ renderGrafik(__g3dPoints.slice()); } }
+function simpanTema(mode, accent){ var cur={mode:document.documentElement.getAttribute("data-theme")||"light", accent:document.documentElement.getAttribute("data-accent")||"kolam"}; if(mode) cur.mode=mode; if(accent) cur.accent=accent; localStorage.setItem(TEMA_KEY, JSON.stringify(cur)); terapkanTema(); }
 function toggleModeTema(){ var m=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark"; simpanTema(m,null); }
 function setAksen(a){ simpanTema(null,a); }
 

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo ACS Banjarnegara">
+  <defs>
+    <linearGradient id="kolam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset=".55" stop-color="#0284c7"/>
+      <stop offset="1" stop-color="#075985"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#kolam)"/>
+  <!-- perenang gaya bebas -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round">
+    <!-- lengan recovery di atas air -->
+    <path d="M30 29 Q38 16 49 15" stroke-width="4"/>
+    <!-- tubuh -->
+    <path d="M14 33 Q26 27 41 31" stroke-width="5"/>
+    <!-- kaki menendang -->
+    <path d="M41 31 L51 36" stroke-width="4"/>
+    <path d="M41 31 L50 25" stroke-width="4"/>
+  </g>
+  <circle cx="26" cy="22" r="5" fill="#ffffff"/>
+  <!-- percikan -->
+  <circle cx="55" cy="12" r="1.8" fill="#ffffff" opacity=".9"/>
+  <circle cx="58" cy="20" r="1.4" fill="#ffffff" opacity=".7"/>
+  <!-- ombak -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="3">
+    <path d="M8 44 Q13 40 18 44 T28 44 T38 44 T48 44 T56 44" opacity=".95"/>
+    <path d="M10 51 Q15 47 20 51 T30 51 T40 51 T50 51" opacity=".65"/>
+    <path d="M14 57 Q19 54 24 57 T34 57 T44 57" opacity=".4"/>
+  </g>
+</svg>
