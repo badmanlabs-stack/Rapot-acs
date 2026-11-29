@@ -9,11 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-/* ============ SISTEM TEMA — v13.4 Tema Kolam Renang (28 Nov 2026) ============ */
+/* ============ SISTEM TEMA — v13.5 Tema Kolam Renang (29 Nov 2026) ============ */
 :root{
   --font-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -317,11 +314,6 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 #panelPresensiManual:not([hidden]),#panelPresensiQr:not([hidden]){animation:fadeUp .3s ease backwards}
 .login-card{animation:modalIn .4s cubic-bezier(.22,.8,.3,1) backwards}
 .btn.primary:active{transform:scale(.95)}
-/* Grafik 3D */
-#chart3dWrap{position:relative;height:460px;border-radius:10px;overflow:hidden;cursor:grab;background:var(--surface-2)}
-#chart3dWrap:active{cursor:grabbing}
-#chart3dWrap canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
-.chart3d-load{display:flex;flex-direction:column;gap:10px;padding:6px 0}
 .chart-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;box-shadow:var(--shadow);white-space:nowrap;z-index:5;transform:translate(-50%,-115%)}
 .chart-box{position:relative}
 .qr-frame{border:2px dashed var(--line);border-radius:12px;overflow:hidden;background:#000}
@@ -371,7 +363,43 @@ input[type=file]{font-size:13px}
   .tile-grid{grid-template-columns:repeat(2,1fr)}
   .pb-grid{grid-template-columns:repeat(2,1fr)}
   .stat-grid{grid-template-columns:repeat(2,1fr)}
-  #chart3dWrap{height:340px}
+}
+/* ============ v13.5 — STATISTIK GRAFIK + LEMBAR RAPOR ============ */
+.stat-mini-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.stat-mini{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center}
+.stat-mini .l{font-size:11px;color:var(--ink-3);font-weight:600}
+.stat-mini .v{font-size:15px;font-weight:800;color:var(--ink);font-family:var(--font-mono)}
+.stat-mini .v.ok{color:var(--green)} .stat-mini .v.warn{color:var(--amber)}
+@media (max-width:460px){.stat-mini-grid{grid-template-columns:repeat(2,1fr)}}
+#raporSheet{max-width:820px;margin:0 auto 24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.rapor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.rapor-head{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--accent);padding-bottom:12px;margin-bottom:14px}
+.rapor-logo{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none}
+.rapor-klub{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--accent)}
+.rapor-judul{font-size:24px;font-weight:800;color:var(--ink);line-height:1.1}
+.rapor-sub{font-size:12px;color:var(--ink-3)}
+.rapor-profil{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.rapor-nama{font-size:19px;font-weight:800;color:var(--ink)}
+.rapor-meta{font-size:13px;color:var(--ink-2)}
+.rapor-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+.rapor-h3{font-size:15px;font-weight:800;color:var(--ink);margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.rapor-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.rapor-tbl th,.rapor-tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.rapor-tbl th{background:var(--surface-2);color:var(--ink-2)}
+.rapor-chart{display:block;background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+.rapor-grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:560px){.rapor-grid2{grid-template-columns:1fr}}
+.rapor-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+@page{size:A4;margin:12mm}
+@media print{
+  body{background:#fff!important}
+  body *{visibility:hidden!important}
+  #raporSheet,#raporSheet *{visibility:visible!important}
+  #raporSheet{position:absolute!important;left:0;top:0;width:100%!important;max-width:none!important;display:block!important;margin:0!important;border:none!important;box-shadow:none!important;padding:0!important;
+    --bg:#ffffff;--bg-2:#eef8fc;--surface:#ffffff;--surface-2:#eef8fc;--ink:#06283d;--ink-2:#3d6478;--ink-3:#7ba3b5;--line:#c8e0ea;--accent:#0284c7;--accent-2:#0369a1;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .no-print{display:none!important}
+  .rapor-tbl,.rapor-h3,.stat-mini{break-inside:avoid}
 }
 </style>
 </head>
@@ -411,7 +439,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.4 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.5 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -717,6 +745,9 @@ input[type=file]{font-size:13px}
   </div>
 </div>
 
+<!-- ===== v13.5 — LEMBAR RAPOR ATLET (cetak / PDF) ===== -->
+<div id="raporSheet" hidden></div>
+
 <!-- Bottom nav (mobile) -->
 <nav class="bottomnav" id="bottomNav">
   <button data-nav="dashboard" onclick="navKe('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Beranda</button>
@@ -1004,7 +1035,7 @@ function showLoading(status, teks, subTeks){ var l=$("globalLoader"); if(status)
 
 /* ---------- tema (mockup: data-theme + data-accent, localStorage) ---------- */
 var TEMA_KEY="ACS_TEMA_V13";
-function terapkanTema(){ var t={mode:"light",accent:"kolam"}; try{ var s=JSON.parse(localStorage.getItem(TEMA_KEY)||"null"); if(s){ t.mode=s.mode||"light"; t.accent=s.accent||"kolam"; } }catch(e){} document.documentElement.setAttribute("data-theme", t.mode); document.documentElement.setAttribute("data-accent", t.accent); var b=$("btnModeTema"); if(b) b.textContent=(t.mode==="dark"?"🌙 Gelap":"☀️ Terang"); document.querySelectorAll(".swatch").forEach(function(sw){ sw.classList.toggle("active", sw.getAttribute("data-accent")===t.accent); }); if(typeof __g3d!=="undefined" && __g3d && __g3dPoints.length){ renderGrafik(__g3dPoints.slice()); } }
+function terapkanTema(){ var t={mode:"light",accent:"kolam"}; try{ var s=JSON.parse(localStorage.getItem(TEMA_KEY)||"null"); if(s){ t.mode=s.mode||"light"; t.accent=s.accent||"kolam"; } }catch(e){} document.documentElement.setAttribute("data-theme", t.mode); document.documentElement.setAttribute("data-accent", t.accent); var b=$("btnModeTema"); if(b) b.textContent=(t.mode==="dark"?"🌙 Gelap":"☀️ Terang"); document.querySelectorAll(".swatch").forEach(function(sw){ sw.classList.toggle("active", sw.getAttribute("data-accent")===t.accent); }); }
 function simpanTema(mode, accent){ var cur={mode:document.documentElement.getAttribute("data-theme")||"light", accent:document.documentElement.getAttribute("data-accent")||"kolam"}; if(mode) cur.mode=mode; if(accent) cur.accent=accent; localStorage.setItem(TEMA_KEY, JSON.stringify(cur)); terapkanTema(); }
 function toggleModeTema(){ var m=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark"; simpanTema(m,null); }
 function setAksen(a){ simpanTema(null,a); }
@@ -1064,6 +1095,31 @@ var BULAN_SINGKAT=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","
      di pemanggil tetap bekerja seperti sebelumnya.
    - Gagal transport / HTTP != 200 / bukan JSON / {ok:false} -> reject(Error). */
 var BACKEND_URL="https://script.google.com/macros/s/AKfycbxvIEVWeQImX0A5wxl_DAO-HunlQV8HH3GJ39JYy7B0ODwo6xIDG7ggpBzebwEr33cWZQ/exec";
+/* ============ v13.5 — MUAT MALAS PUSTAKA BERAT ============
+   pdf.js (±1 MB) & SheetJS (±900 KB) TIDAK lagi dimuat di <head>.
+   Keduanya baru diunduh saat fiturnya dipakai (analisis PDF Buku Acara,
+   import/export Excel), supaya muat awal aplikasi tetap ringan.
+   Grafik 3D (Three.js) dihapus di v13.5 — grafik kini SVG buatan sendiri. */
+var PDFJS_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+var PDFJS_WORKER_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+var XLSX_URL="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+var __pustakaCache={};
+function muatPustakaEksternal(url){
+  if(__pustakaCache[url]) return __pustakaCache[url];
+  __pustakaCache[url]=new Promise(function(resolve,reject){
+    var s=document.createElement("script"); s.src=url; s.async=true;
+    s.onload=function(){ resolve(); };
+    s.onerror=function(){ delete __pustakaCache[url]; reject(new Error("Gagal memuat pustaka: "+url)); };
+    document.head.appendChild(s);
+  });
+  return __pustakaCache[url];
+}
+function muatPdfJs(){
+  return muatPustakaEksternal(PDFJS_URL).then(function(){
+    if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER_URL;
+  });
+}
+function muatXlsx(){ return muatPustakaEksternal(XLSX_URL); }
 function panggilBackend(namaFungsi, argsArray, signal){
   var opt={method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({fn:namaFungsi, args:argsArray||[]})};
   if(signal) opt.signal=signal;
@@ -1153,7 +1209,6 @@ function prosesAuthentikasi(){
 }
 function prosesLogout(){
   hentikanQrKamera();
-  hentikanGrafik3D();
   showConfirm("Keluar?","Anda akan keluar dari ACS HUB di perangkat ini.","Ya, Keluar").then(function(ya){
     if(!ya) return;
     currentUserSession=null; localStorage.removeItem("ACS_SESSION");
@@ -1179,7 +1234,7 @@ function terapkanHakAksesUser(){
 var VIEW_IDS=["dashboard","atlet","rapot","hof","presensi","spp","lomba","input"];
 function navKe(nama){
   if(nama!=="presensi") hentikanQrKamera();
-  if(nama!=="rapot") hentikanGrafik3D();
+  var rs=$("raporSheet"); if(rs && !rs.hidden) tutupRapor();
   VIEW_IDS.forEach(function(v){ var el=$("view-"+v); if(el) el.hidden=(v!==nama); });
   document.querySelectorAll("[data-nav]").forEach(function(el){ el.classList.toggle("active", el.getAttribute("data-nav")===nama); });
   window.scrollTo({top:0});
@@ -1443,6 +1498,7 @@ function openAthleteProfile(namaPanggilan){
     showLoading(false);
     if(tanganiResError(res)) return;
     currentLoadedProfil=res.profil||null;
+    currentLoadedRapor=res;
     globalRiwayat=res.riwayat||[];
     globalBestTimes=res.bestTimes||{};
     renderProfilePage(res);
@@ -1462,7 +1518,6 @@ function kalkulasiGayaTerbaik(){
   return "Gaya terbaik: "+(GAYA_NAMA[best.gaya]||best.gaya)+" ("+best.nomor+" — "+globalBestTimes[best.nomor]+")";
 }
 function renderProfilePage(res){
-  hentikanGrafik3D();
   var p=res.profil||{};
   $("txtRapotJudul").textContent="Rapot — "+(p.namaLengkap||p.namaPanggilan||"");
   var foto=p.fotoBase64||"";
@@ -1479,6 +1534,7 @@ function renderProfilePage(res){
   if(p.noHp) h+='<span class="pill">HP Wali: '+esc(p.noHp)+'</span>';
   h+='</div><p class="small" style="margin-top:8px;color:var(--accent);font-weight:700">'+esc(kalkulasiGayaTerbaik())+'</p></div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap" class="hanya-pelatih"><button class="btn" onclick="editAtletIni()">✏️ Edit Profil</button><button class="btn" onclick="bukaModalKarakter()">📝 Input Karakter</button><button class="btn" onclick="resetPasswordWaliIni()">🔑 Reset Password Wali</button></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" onclick="bukaRaporAtlet()">📄 Lihat Rapor</button></div>';
   h+='</div></div>';
   /* Karakter */
   var k=res.karakter||{disiplin:80,fokus:80,dayaJuang:80,catatanPelatih:"Belum ada catatan."};
@@ -1503,7 +1559,7 @@ function renderProfilePage(res){
   h+='<select id="selectKategoriGrafik" class="input" style="width:130px" onchange="filterGrafikDanTabel()"><option value="all">Semua</option><option value="Latihan">Latihan</option><option value="Kejuaraan">Kejuaraan</option></select>';
   h+='<select id="selectLimitSesi" class="input" style="width:110px" onchange="filterGrafikDanTabel()"><option value="5">5 sesi</option><option value="10" selected>10 sesi</option><option value="20">20 sesi</option><option value="all">Semua</option></select>';
   h+='<span style="flex:1"></span><button class="btn primary hanya-pelatih" onclick="bukaPanelWaktu()">+ Input Waktu</button>';
-  h+='</div><div class="chart-box" id="chartBox"><p class="empty" id="emptyChartMsg">Pilih nomor lomba untuk melihat grafik.</p><div id="chartLegend" class="small" style="display:none;margin-bottom:6px"><span style="color:#00d4b2">●</span> Latihan &nbsp; <span style="color:#f59e0b">●</span> Kejuaraan &nbsp; <span class="muted">(waktu kecil di atas — makin cepat makin tinggi; seret untuk memutar · arahkan kursor ke titik untuk detail)</span></div><div id="chartTip" class="chart-tip" hidden></div><svg id="myChart" width="100%" height="220" viewBox="0 0 600 220" preserveAspectRatio="none" style="display:none"></svg><div id="chart3dWrap" hidden></div></div>';
+  h+='</div><div class="chart-box" id="chartBox"><p class="empty" id="emptyChartMsg">Pilih nomor lomba untuk melihat grafik.</p><div id="chartLegend" class="small" style="display:none;margin-bottom:6px"><span style="color:#00d4b2">●</span> Latihan &nbsp; <span style="color:#f59e0b">●</span> Kejuaraan &nbsp; <span style="color:#d97706">★</span> PB &nbsp; <span class="muted">(makin ke bawah = makin cepat · arahkan kursor ke titik untuk detail)</span></div><div id="chartTip" class="chart-tip" hidden></div><svg id="myChart" width="100%" height="220" viewBox="0 0 600 220" preserveAspectRatio="none" style="display:none"></svg></div><div id="statistikGrafik" class="stat-mini-grid"></div>';
   h+='<div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>Tanggal</th><th>Nomor</th><th>Waktu</th><th>Status</th><th></th></tr></thead><tbody id="tabelRiwayatBody"></tbody></table></div>';
   h+='</div>';
   /* Presensi + SPP ringkas */
@@ -1520,12 +1576,14 @@ function renderProfilePage(res){
   renderProfilPresensiSpp(res, true);
   filterGrafikDanTabel();
 }
-function renderChartSvg(points){
-  var svg=$("myChart"); if(!svg) return;
-  var W=600,H=220,PAD=28;
-  var leg=$("chartLegend"); if(leg) leg.style.display=points.length?"block":"none";
-  if(!points.length){ svg.style.display="none"; $("emptyChartMsg").style.display="block"; return; }
-  $("emptyChartMsg").style.display="none"; svg.style.display="block";
+/* ============ v13.5 — GRAFIK SVG (buatan sendiri, tanpa pustaka) ============
+   Sumbu X = tanggal sesi, sumbu Y = waktu (detik; makin ke bawah makin
+   cepat = makin bagus). Titik PB ditandai ★ emas. Builder murni
+   bangunMarkupSvgGrafik dipakai ulang oleh lembar Rapor. */
+function bangunMarkupSvgGrafik(points, opts){
+  opts=opts||{};
+  var W=opts.lebar||600, H=opts.tinggi||220, PAD=30;
+  if(!points.length) return "";
   var vals=points.map(function(p){ return p.detik; });
   var min=Math.min.apply(null,vals), max=Math.max.apply(null,vals);
   if(min===max){ min-=1; max+=1; }
@@ -1539,15 +1597,29 @@ function renderChartSvg(points){
     if(list.length<1) return "";
     var d=""; list.forEach(function(p,i){ var xi=X(points.indexOf(p)); d+=(i===0?"M":"L")+xi.toFixed(1)+" "+Y(p.detik).toFixed(1)+" "; });
     var dots=list.map(function(p){
-      var xi=X(points.indexOf(p));
-      return '<circle cx="'+xi.toFixed(1)+'" cy="'+Y(p.detik).toFixed(1)+'" r="4.5" fill="'+color+'" data-tgl="'+esc(p.tanggal||"")+'" data-waktu="'+formatDetikKeMenit(p.detik)+'" data-status="'+esc(p.status||"")+'"><title>'+esc(p.tanggal||"")+' — '+formatDetikKeMenit(p.detik)+' ('+esc(p.status||"")+')</title></circle>';
+      var xi=X(points.indexOf(p)), yi=Y(p.detik);
+      var s='<circle cx="'+xi.toFixed(1)+'" cy="'+yi.toFixed(1)+'" r="4.5" fill="'+color+'" data-tgl="'+esc(p.tanggal||"")+'" data-waktu="'+formatDetikKeMenit(p.detik)+'" data-status="'+esc(p.status||"")+'"'+(p.isPb?' data-pb="1"':"")+'><title>'+esc(p.tanggal||"")+' — '+formatDetikKeMenit(p.detik)+' ('+esc(p.status||"")+')'+(p.isPb?' ★ PB':"")+'</title></circle>';
+      if(p.isPb) s+='<text x="'+xi.toFixed(1)+'" y="'+(yi-10).toFixed(1)+'" font-size="14" fill="#d97706" text-anchor="middle">★</text><circle cx="'+xi.toFixed(1)+'" cy="'+yi.toFixed(1)+'" r="8" fill="none" stroke="#d97706" stroke-width="1.5"/>';
+      return s;
     }).join("");
     return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.5"/>'+dots;
   }
   out+=pathFor(lat,"#00d4b2")+pathFor(kej,"#f59e0b");
-  out+='<text x="'+PAD+'" y="'+(H-4)+'" font-size="10" fill="var(--ink-3)">'+esc(points[0].tanggal||"")+'</text>';
-  out+='<text x="'+(W-PAD-70)+'" y="'+(H-4)+'" font-size="10" fill="var(--ink-3)">'+esc(points[points.length-1].tanggal||"")+'</text>';
-  svg.innerHTML=out;
+  var n=points.length, labelIdx=[0];
+  [1,2,3].forEach(function(k){ var ix=Math.round((n-1)*k/4); if(labelIdx.indexOf(ix)<0) labelIdx.push(ix); });
+  if(labelIdx.indexOf(n-1)<0) labelIdx.push(n-1);
+  labelIdx.forEach(function(ix){
+    var anchor=(ix===0)?"start":(ix===n-1?"end":"middle");
+    out+='<text x="'+X(ix).toFixed(1)+'" y="'+(H-4)+'" font-size="10" fill="var(--ink-3)" text-anchor="'+anchor+'">'+esc(points[ix].tanggal||"")+'</text>';
+  });
+  return out;
+}
+function renderChartSvg(points){
+  var svg=$("myChart"); if(!svg) return;
+  var leg=$("chartLegend"); if(leg) leg.style.display=points.length?"block":"none";
+  if(!points.length){ svg.style.display="none"; $("emptyChartMsg").style.display="block"; return; }
+  $("emptyChartMsg").style.display="none"; svg.style.display="block";
+  svg.innerHTML=bangunMarkupSvgGrafik(points);
   pasangTooltipGrafik();
 }
 function pasangTooltipGrafik(){
@@ -1564,417 +1636,148 @@ function pasangTooltipGrafik(){
     c.addEventListener("mouseleave", function(){ tip.hidden=true; });
   });
 }
-/* ============ GRAFIK 3D (Three.js) ============ */
-/* Grafik progres atlet sebagai adegan 3D ringan. Three.js dimuat malas
-   (lazy) hanya saat profil atlet dibuka; kalau WebGL/CDN gagal, grafik
-   SVG lama dipakai (fallback) sehingga halaman tidak pernah kosong. */
-var THREE_CDN_URL="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js";
-var __threePromise=null;
-var __g3d=null;
-var __g3dPoints=[];
-var __g3dToken=0;
-var __g3dReduced=false;
-try{ __g3dReduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
 
-function muatThreeJS(){
-  if(window.THREE) return Promise.resolve(window.THREE);
-  if(__threePromise) return __threePromise;
-  __threePromise=new Promise(function(resolve,reject){
-    var s=document.createElement("script");
-    s.src=THREE_CDN_URL; s.async=true;
-    var done=false;
-    var timer=setTimeout(function(){ if(!done){ done=true; reject(new Error("timeout muat Three.js")); } },10000);
-    s.onload=function(){ if(done) return; done=true; clearTimeout(timer); if(window.THREE) resolve(window.THREE); else reject(new Error("THREE tidak tersedia")); };
-    s.onerror=function(){ if(done) return; done=true; clearTimeout(timer); reject(new Error("gagal muat Three.js")); };
-    document.head.appendChild(s);
-  });
-  return __threePromise;
-}
-
-function warnaTemaGrafik(){
-  var cs=getComputedStyle(document.documentElement);
-  var gelap=document.documentElement.getAttribute("data-theme")==="dark";
-  function g(nama, def){ var v=""; try{ v=(cs.getPropertyValue(nama)||"").trim(); }catch(e){} return v||def; }
-  return {
-    garis: g("--line", gelap?"#22393f":"#d8e3e5"),
-    teks: g("--ink-3", gelap?"#6f8a93":"#7d939c"),
-    teksKuat: g("--ink", gelap?"#e9f3f4":"#0d2126"),
-    lat: "#00d4b2", kej: "#f59e0b", pb: "#f5a623"
-  };
-}
-
-function buatSpriteTeks(teks, opt){
-  opt=opt||{};
-  var px=opt.px||40;
-  var font=(opt.bold?"700 ":"")+px+"px 'Plus Jakarta Sans', system-ui, sans-serif";
-  var c=document.createElement("canvas");
-  var ctx=c.getContext("2d");
-  ctx.font=font;
-  var w=Math.ceil(ctx.measureText(teks).width)+24;
-  var h=px+24;
-  c.width=w; c.height=h;
-  var ctx2=c.getContext("2d");
-  ctx2.font=font; ctx2.fillStyle=opt.warna||"#ffffff"; ctx2.textAlign="center"; ctx2.textBaseline="middle";
-  ctx2.fillText(teks, w/2, h/2);
-  var tex=new THREE.CanvasTexture(c);
-  tex.anisotropy=4;
-  var mat=new THREE.SpriteMaterial({map:tex, transparent:true, depthWrite:false});
-  var sp=new THREE.Sprite(mat);
-  var skala=opt.skala||0.01;
-  sp.scale.set(w*skala, h*skala, 1);
-  return sp;
-}
-
-function easeOutCubic(p){ return 1-Math.pow(1-p,3); }
-function easeOutBack(p){ var c=1.70158, q=p-1; return 1+(c+1)*q*q*q+c*q*q; }
-
-function hentikanGrafik3D(){
-  if(!__g3d) return;
-  var g=__g3d; __g3d=null;
-  try{ if(g.raf) cancelAnimationFrame(g.raf); }catch(e){}
-  try{ if(g.ro) g.ro.disconnect(); }catch(e){}
-  try{ window.removeEventListener("resize", g.onResize); }catch(e){}
-  try{
-    if(g.wrap){
-      g.wrap.removeEventListener("pointermove", g.onMove);
-      g.wrap.removeEventListener("pointerdown", g.onDown);
-      g.wrap.removeEventListener("pointerup", g.onUp);
-      g.wrap.removeEventListener("pointerleave", g.onLeave);
-    }
-  }catch(e){}
-  try{
-    g.scene.traverse(function(o){
-      if(o.geometry) o.geometry.dispose();
-      if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); }
-    });
-  }catch(e){}
-  try{ g.renderer.dispose(); }catch(e){}
-  try{ var c=g.renderer.domElement; if(c&&c.parentNode) c.parentNode.removeChild(c); }catch(e){}
-}
-
-function bangunGrafik3D(points){
-  hentikanGrafik3D();
-  var wrap=$("chart3dWrap"); if(!wrap) return false;
-  var THREE=window.THREE; if(!THREE) return false;
-  var W=warnaTemaGrafik();
-  var n=points.length;
-  var vals=points.map(function(p){ return p.detik; });
-  var min=Math.min.apply(null,vals), max=Math.max.apply(null,vals);
-  if(min===max){ min-=1; max+=1; }
-  var X0=-5, X1=5, Y0=0.15, Y1=4.1;
-  var TINGGI=wrap.clientHeight||460;
-  function X(i){ return n===1?0:(X0+i*(X1-X0)/(n-1)); }
-  function Y(v){ return Y0+((max-v)/(max-min))*(Y1-Y0); }
-  /* Bingkai kamera: batas data (termasuk label sumbu + label nilai + "★ PB")
-     mengisi ~85% viewport — dihitung dari bounding box, bukan jarak tetap. */
-  var B={x0:-7.6, x1:5.9, y0:-0.9, y1:5.55};
-  var PUSX=(B.x0+B.x1)/2, PUSY=(B.y0+B.y1)/2;
-  var SPANX=B.x1-B.x0, SPANY=B.y1-B.y0, ISI=0.85;
-  var TANS=Math.tan(21*Math.PI/180);
-  function jarakKamera(){
-    var asp=(wrap.clientWidth||600)/(wrap.clientHeight||TINGGI);
-    var dH=(SPANY/2/ISI)/TANS;
-    var dW=(SPANX/2/ISI)/(TANS*asp);
-    return Math.max(dH, dW);
-  }
-  var renderer;
-  try{ renderer=new THREE.WebGLRenderer({antialias:true, alpha:true}); }
-  catch(e){ return false; }
-  try{ renderer.outputEncoding=THREE.sRGBEncoding; }catch(e){}
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
-  var cw=wrap.clientWidth||600;
-  renderer.setSize(cw, TINGGI);
-  renderer.setClearColor(0x000000, 0);
-  wrap.innerHTML="";
-  wrap.appendChild(renderer.domElement);
-  var scene=new THREE.Scene();
-  var camera=new THREE.PerspectiveCamera(42, cw/TINGGI, 0.1, 100);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-  var dirLight=new THREE.DirectionalLight(0xffffff, 0.75);
-  dirLight.position.set(4, 8, 6);
-  scene.add(dirLight);
-  /* Lantai grid: hanya selebar area data (bukan lapangan kosong) */
-  var gridMat=new THREE.LineBasicMaterial({color:W.garis, transparent:true, opacity:0.4});
-  var gridPts=[];
-  var gx, gz;
-  for(gx=-6.5; gx<=6.51; gx+=1){ gridPts.push(new THREE.Vector3(gx,0,-2), new THREE.Vector3(gx,0,2)); }
-  for(gz=-2; gz<=2.01; gz+=0.5){ gridPts.push(new THREE.Vector3(-6.5,0,gz), new THREE.Vector3(6.5,0,gz)); }
-  var gridGeo=new THREE.BufferGeometry().setFromPoints(gridPts);
-  scene.add(new THREE.LineSegments(gridGeo, gridMat));
-  /* Sumbu Y: 4 label waktu + garis bantu */
-  var t;
-  for(t=0;t<4;t++){
-    var val=max-t*(max-min)/3, y=Y(val);
-    var sp=buatSpriteTeks(formatDetikKeMenit(val), {warna:W.teks, px:36, skala:0.009});
-    sp.position.set(X0-1.85, y, 0);
-    scene.add(sp);
-    var lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X0-1.2,y,0), new THREE.Vector3(X1+0.4,y,0)]);
-    scene.add(new THREE.Line(lg, new THREE.LineBasicMaterial({color:W.garis, transparent:true, opacity:0.45})));
-  }
-  /* Sumbu X: tanggal awal, tengah, akhir */
-  var idxTgl=[];
-  [0, Math.floor((n-1)/2), n-1].forEach(function(ix){ if(idxTgl.indexOf(ix)<0) idxTgl.push(ix); });
-  idxTgl.forEach(function(ix){
-    var sp2=buatSpriteTeks(points[ix].tanggal||"", {warna:W.teks, px:34, skala:0.009});
-    sp2.position.set(X(ix), -0.62, 0);
-    scene.add(sp2);
-  });
-  /* Dua seri: garis tabung + bola + label nilai */
-  var matLat=new THREE.MeshLambertMaterial({color:0x00d4b2});
-  var matKej=new THREE.MeshLambertMaterial({color:0xf59e0b});
-  var geoBola=new THREE.SphereGeometry(0.19, 20, 16);
-  var anim=[];
-  var bolaMeshes=[];
-  var pbIdx=0;
-  points.forEach(function(p,i){ if(p.detik<points[pbIdx].detik) pbIdx=i; });
-  var labelSemua=n<=25;
-  function bangunSeri(list, z, mat){
-    var vek=list.map(function(p){
-      return {p:p, v:new THREE.Vector3(X(points.indexOf(p)), Y(p.detik), z)};
-    });
-    var i;
-    for(i=0;i<vek.length-1;i++){
-      var a=vek[i].v, b=vek[i+1].v;
-      var dirv=new THREE.Vector3().subVectors(b,a);
-      var len=dirv.length();
-      if(len<0.001) continue;
-      var geo=new THREE.CylinderGeometry(0.065, 0.065, len, 10);
-      var mesh=new THREE.Mesh(geo, mat);
-      mesh.position.copy(a).add(b).multiplyScalar(0.5);
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dirv.normalize());
-      mesh.scale.set(1, 0.001, 1);
-      scene.add(mesh);
-      anim.push({obj:mesh, t0:0.15+i*0.12, kind:"garis"});
-    }
-    vek.forEach(function(it, i2){
-      var bola=new THREE.Mesh(geoBola, mat);
-      bola.position.copy(it.v);
-      bola.scale.set(0.001, 0.001, 0.001);
-      bola.userData={p:it.p, siap:false};
-      scene.add(bola);
-      bolaMeshes.push(bola);
-      anim.push({obj:bola, t0:0.25+i2*0.1, kind:"bola"});
-      var ixGlobal=points.indexOf(it.p);
-      if(labelSemua || ixGlobal===0 || ixGlobal===n-1 || ixGlobal===pbIdx){
-        var lbl=buatSpriteTeks(formatDetikKeMenit(it.p.detik), {warna:W.teksKuat, px:36, skala:0.0095});
-        lbl.position.set(it.v.x, it.v.y+0.62, it.v.z);
-        lbl.material.opacity=0;
-        scene.add(lbl);
-        anim.push({obj:lbl, t0:0.35+i2*0.1, kind:"label"});
-      }
-    });
-  }
-  var lat=points.filter(function(p){ return p.status==="Latihan"; });
-  var kej=points.filter(function(p){ return p.status!=="Latihan"; });
-  bangunSeri(lat, -0.45, matLat);
-  bangunSeri(kej, 0.45, matKej);
-  /* Halo + label PB (titik tercepat) */
-  var pbP=points[pbIdx];
-  var pbV=new THREE.Vector3(X(pbIdx), Y(pbP.detik), pbP.status==="Latihan"?-0.45:0.45);
-  var halo=new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), new THREE.MeshBasicMaterial({color:0xf5a623, transparent:true, opacity:0.3, depthWrite:false}));
-  halo.position.copy(pbV);
-  scene.add(halo);
-  var pbLbl=buatSpriteTeks("★ PB", {warna:"#f5a623", px:46, skala:0.012, bold:true});
-  pbLbl.position.set(pbV.x, pbV.y+1.15, pbV.z);
-  scene.add(pbLbl);
-  /* Kamera + interaksi */
-  var target=new THREE.Vector3(PUSX, PUSY, 0);
-  var rotY=0, rotYTujuan=0, pointerX=0, pointerY=0;
-  var dragging=false, dragX0=0, rotY0=0, moved=0;
-  var ray=new THREE.Raycaster();
-  var mouseNDC=new THREE.Vector2();
-  var hovered=null;
-  function aturKamera(ts){
-    var sway=__g3dReduced?0:Math.sin(ts*0.00045)*0.12;
-    var a=rotY+sway+pointerX*0.22;
-    var r=jarakKamera();
-    camera.position.set(Math.sin(a)*r, PUSY+r*0.12+pointerY*0.6+(__g3dReduced?0:Math.sin(ts*0.0003)*0.12), Math.cos(a)*r);
-    camera.lookAt(target);
-  }
-  function raycastDariEvent(ev){
-    var rect=renderer.domElement.getBoundingClientRect();
-    mouseNDC.x=((ev.clientX-rect.left)/rect.width)*2-1;
-    mouseNDC.y=-((ev.clientY-rect.top)/rect.height)*2+1;
-    ray.setFromCamera(mouseNDC, camera);
-    var hits=ray.intersectObjects(bolaMeshes, false);
-    return hits.length?hits[0].object:null;
-  }
-  function tampilkanTip(bola){
-    var tip=$("chartTip"), box=$("chartBox");
-    if(!tip||!box||!bola) return;
-    var p=bola.userData.p;
-    tip.textContent=(p.tanggal||"")+" · "+formatDetikKeMenit(p.detik)+" ("+(p.status||"")+")";
-    var v=bola.position.clone().project(camera);
-    var rect=wrap.getBoundingClientRect(), br=box.getBoundingClientRect();
-    tip.style.left=((v.x*0.5+0.5)*rect.width+(rect.left-br.left))+"px";
-    tip.style.top=((-v.y*0.5+0.5)*rect.height+(rect.top-br.top))+"px";
-    tip.hidden=false;
-  }
-  function sembunyikanTip(){ var tip=$("chartTip"); if(tip) tip.hidden=true; }
-  function onMove(ev){
-    var rect=wrap.getBoundingClientRect();
-    pointerX=((ev.clientX-rect.left)/rect.width)*2-1;
-    pointerY=-((ev.clientY-rect.top)/rect.height)*2+1;
-    if(dragging){
-      moved=Math.max(moved, Math.abs(ev.clientX-dragX0));
-      rotYTujuan=Math.max(-0.7, Math.min(0.7, rotY0+(ev.clientX-dragX0)*0.005));
-      return;
-    }
-    if(ev.pointerType==="mouse"){
-      var b=raycastDariEvent(ev);
-      if(hovered && hovered!==b && hovered.userData.siap){ hovered.scale.set(1,1,1); }
-      if(b){
-        if(b.userData.siap) b.scale.set(1.35,1.35,1.35);
-        tampilkanTip(b);
-      } else { sembunyikanTip(); }
-      hovered=b;
-    }
-  }
-  function onDown(ev){
-    dragging=true; moved=0; dragX0=ev.clientX; rotY0=rotYTujuan;
-    try{ if(wrap.setPointerCapture) wrap.setPointerCapture(ev.pointerId); }catch(e){}
-  }
-  function onUp(ev){
-    dragging=false;
-    if(moved<6){
-      var b=raycastDariEvent(ev);
-      if(b) tampilkanTip(b); else sembunyikanTip();
-    } else { sembunyikanTip(); }
-  }
-  function onLeave(){
-    pointerX=0; pointerY=0;
-    sembunyikanTip();
-    if(hovered && hovered.userData.siap){ hovered.scale.set(1,1,1); hovered=null; }
-  }
-  function onResize(){
-    var w=wrap.clientWidth||600;
-    var h=wrap.clientHeight||TINGGI;
-    camera.aspect=w/h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-  }
-  var ro=null;
-  if(window.ResizeObserver){ ro=new ResizeObserver(onResize); ro.observe(wrap); }
-  window.addEventListener("resize", onResize);
-  __g3d={renderer:renderer, scene:scene, camera:camera, raf:0, ro:ro, wrap:wrap, onResize:onResize, onMove:onMove, onDown:onDown, onUp:onUp, onLeave:onLeave};
-  wrap.addEventListener("pointermove", onMove);
-  wrap.addEventListener("pointerdown", onDown);
-  wrap.addEventListener("pointerup", onUp);
-  wrap.addEventListener("pointerleave", onLeave);
-  if(__g3dReduced){
-    anim.forEach(function(an){
-      if(an.kind==="garis") an.obj.scale.y=1;
-      else if(an.kind==="bola"){ an.obj.scale.set(1,1,1); an.obj.userData.siap=true; }
-      else if(an.kind==="label") an.obj.material.opacity=1;
-      an.selesai=true;
-    });
-  }
-  var mulai=null;
-  function loop(ts){
-    if(!__g3d) return;
-    __g3d.raf=requestAnimationFrame(loop);
-    if(document.hidden) return;
-    if(mulai===null) mulai=ts;
-    var t=(ts-mulai)/1000;
-    var i, an, p;
-    for(i=0;i<anim.length;i++){
-      an=anim[i];
-      if(an.selesai) continue;
-      p=(t-an.t0)/0.45;
-      if(p<=0) continue;
-      if(p>=1){ p=1; an.selesai=true; }
-      if(an.kind==="garis"){ an.obj.scale.y=Math.max(0.001, easeOutCubic(p)); }
-      else if(an.kind==="bola"){
-        var s=easeOutBack(p);
-        an.obj.scale.set(s,s,s);
-        if(p>=1) an.obj.userData.siap=true;
-      }
-      else if(an.kind==="label"){ an.obj.material.opacity=p; }
-    }
-    rotY+=(rotYTujuan-rotY)*0.08;
-    if(!__g3dReduced){
-      var pul=1+0.18*Math.sin(ts*0.004);
-      halo.scale.set(pul,pul,pul);
-      halo.material.opacity=0.22+0.12*Math.sin(ts*0.004);
-    }
-    aturKamera(ts);
-    renderer.render(scene, camera);
-  }
-  aturKamera(0);
-  __g3d.raf=requestAnimationFrame(loop);
-  return true;
-}
-
-function renderGrafik(points){
-  var svg=$("myChart"), wrap=$("chart3dWrap");
-  var leg=$("chartLegend"); if(leg) leg.style.display=points.length?"block":"none";
-  if(!points.length){
-    hentikanGrafik3D();
-    if(wrap) wrap.hidden=true;
-    renderChartSvg([]);
-    return;
-  }
-  __g3dPoints=points.slice();
-  var token=++__g3dToken;
-  $("emptyChartMsg").style.display="none";
-  if(!window.WebGLRenderingContext){
-    if(wrap) wrap.hidden=true;
-    renderChartSvg(points);
-    return;
-  }
-  if(svg) svg.style.display="none";
-  if(wrap){
-    wrap.hidden=false;
-    wrap.innerHTML='<div class="chart3d-load"><div class="skl" style="height:400px"></div><p class="empty" style="padding:0">Memuat grafik 3D…</p></div>';
-  }
-  muatThreeJS().then(function(){
-    if(token!==__g3dToken) return;
-    if(!$("chart3dWrap") || $("chart3dWrap").hidden) return;
-    if(!bangunGrafik3D(points)){
-      if(wrap) wrap.hidden=true;
-      renderChartSvg(points);
-    }
-  }).catch(function(){
-    if(token!==__g3dToken) return;
-    if(wrap) wrap.hidden=true;
-    renderChartSvg(points);
-  });
-}
-/* ============ /GRAFIK 3D ============ */
-
-function filterGrafikDanTabel(){
-  var jarak=$("selectJarak")?$("selectJarak").value:"50m";
-  var gaya=$("selectGaya")?$("selectGaya").value:"FR";
-  var kat=$("selectKategoriGrafik")?$("selectKategoriGrafik").value:"all";
-  var lim=$("selectLimitSesi")?$("selectLimitSesi").value:"10";
-  var nomor=jarak+" "+gaya;
+/* Seri waktu kronologis untuk satu nomor (dipakai grafik profil + rapor). */
+function seriWaktuUntukNomor(nomor, kat){
   var rows=(globalRiwayat||[]).filter(function(r){
     if((r.nomorLomba||"")!==nomor) return false;
     if(kat==="Latihan") return r.status==="Latihan";
     if(kat==="Kejuaraan") return r.status!=="Latihan";
     return true;
   });
-  rows.sort(function(a,b){ return String(b.tanggal||"").localeCompare(String(a.tanggal||"")); });
+  rows.sort(function(a,b){ return String(a.tanggal||"").localeCompare(String(b.tanggal||"")); });
+  return rows.map(function(r){ return {tanggal:r.tanggal, detik:parseKeDetikMurni(r.waktu||""), status:r.status||"Latihan", waktu:r.waktu||"", rowIndex:r.rowIndex||0}; }).filter(function(p){ return p.detik>0; });
+}
+function hitungStatistikSeri(pts, pbDetik){
+  if(!pts.length) return null;
+  var vals=pts.map(function(p){ return p.detik; });
+  var terbaik=(pbDetik&&pbDetik>0)?pbDetik:Math.min.apply(null,vals);
+  var rata=vals.reduce(function(a,b){ return a+b; },0)/vals.length;
+  var delta=pts[pts.length-1].detik-pts[0].detik;
+  return {terbaik:terbaik, rata:rata, delta:delta, jumlah:pts.length, pertama:pts[0].detik, terakhir:pts[pts.length-1].detik};
+}
+function teksTren(delta){
+  if(Math.abs(delta)<0.005) return {teks:"Stabil", cls:""};
+  if(delta<0) return {teks:"Membaik "+formatDetikKeMenit(Math.abs(delta)), cls:"ok"};
+  return {teks:"Melambat "+formatDetikKeMenit(delta), cls:"warn"};
+}
+function htmlStatistikSeri(st){
+  if(!st) return '<p class="empty">Belum ada data untuk nomor ini.</p>';
+  var tren=teksTren(st.delta);
+  return '<div class="stat-mini"><div class="l">Waktu Terbaik</div><div class="v">'+formatDetikKeMenit(st.terbaik)+'</div></div>'
+    +'<div class="stat-mini"><div class="l">Rata-rata</div><div class="v">'+formatDetikKeMenit(st.rata)+'</div></div>'
+    +'<div class="stat-mini"><div class="l">Tren vs Sesi Pertama</div><div class="v '+tren.cls+'">'+tren.teks+'</div></div>'
+    +'<div class="stat-mini"><div class="l">Jumlah Sesi</div><div class="v">'+st.jumlah+' sesi</div></div>';
+}
+function renderStatistikGrafik(pts, pbDetik){
+  var box=$("statistikGrafik"); if(!box) return;
+  box.innerHTML=htmlStatistikSeri(hitungStatistikSeri(pts, pbDetik));
+}
+function filterGrafikDanTabel(){
+  var jarak=$("selectJarak")?$("selectJarak").value:"50m";
+  var gaya=$("selectGaya")?$("selectGaya").value:"FR";
+  var kat=$("selectKategoriGrafik")?$("selectKategoriGrafik").value:"all";
+  var lim=$("selectLimitSesi")?$("selectLimitSesi").value:"10";
+  var nomor=jarak+" "+gaya;
+  var semua=seriWaktuUntukNomor(nomor, kat);
   var pbDetik=parseKeDetikMurni(globalBestTimes[nomor]||"");
-  var tampil=(lim==="all")?rows:rows.slice(0,parseInt(lim,10)||10);
+  var tampil=semua.slice().reverse();
+  if(lim!=="all") tampil=tampil.slice(0,parseInt(lim,10)||10);
   var tb=$("tabelRiwayatBody");
   if(!tampil.length){ tb.innerHTML='<tr><td colspan="5" class="empty">Belum ada riwayat untuk nomor ini.</td></tr>'; }
   else{
     var h="";
-    tampil.forEach(function(r){
-      var det=parseKeDetikMurni(r.waktu||"");
-      var isBest=(pbDetik&&det&&Math.abs(det-pbDetik)<0.01);
+    tampil.forEach(function(p){
+      var isBest=(pbDetik&&p.detik&&Math.abs(p.detik-pbDetik)<0.01);
       var aksi="";
-      if(isPelatih()&&r.rowIndex){
-        aksi='<button class="btn sm" onclick="editWaktuHistori('+r.rowIndex+',\''+esc(r.nomorLomba||"")+'\',\''+esc(r.tanggal||"")+'\',\''+esc(r.waktu||"")+'\',\''+esc(r.status||"Latihan")+'\')">Edit</button> <button class="btn sm danger" onclick="hapusWaktuHistori('+r.rowIndex+')">Hapus</button>';
+      if(isPelatih()&&p.rowIndex){
+        aksi='<button class="btn sm" onclick="editWaktuHistori('+p.rowIndex+',\''+esc(nomor)+'\',\''+esc(p.tanggal||"")+'\',\''+esc(p.waktu||"")+'\',\''+esc(p.status||"Latihan")+'\')">Edit</button> <button class="btn sm danger" onclick="hapusWaktuHistori('+p.rowIndex+')">Hapus</button>';
       }
-      h+='<tr><td>'+esc(r.tanggal||"-")+'</td><td>'+esc(r.nomorLomba||"-")+'</td><td class="mono" style="font-weight:700">'+esc(r.waktu||"-")+(isBest?' <span class="pill ok">BEST</span>':"")+'</td><td>'+esc(r.status||"-")+'</td><td style="white-space:nowrap">'+aksi+'</td></tr>';
+      h+='<tr><td>'+esc(p.tanggal||"-")+'</td><td>'+esc(nomor)+'</td><td class="mono" style="font-weight:700">'+esc(p.waktu||"-")+(isBest?' <span class="pill ok">BEST</span>':"")+'</td><td>'+esc(p.status||"-")+'</td><td style="white-space:nowrap">'+aksi+'</td></tr>';
     });
     tb.innerHTML=h;
   }
-  var pts=tampil.slice().reverse().map(function(r){ return {tanggal:r.tanggal, detik:parseKeDetikMurni(r.waktu||""), status:r.status||"Latihan"}; }).filter(function(p){ return p.detik>0; });
-  renderGrafik(pts);
+  var pts=tampil.slice().reverse();
+  pts.forEach(function(p){ if(pbDetik&&Math.abs(p.detik-pbDetik)<0.01) p.isPb=true; });
+  renderChartSvg(pts);
+  renderStatistikGrafik(pts, pbDetik);
 }
+/* ============ v13.5 — LEMBAR RAPOR ATLET (cetak / PDF) ============
+   Dibangun dari data getAthleteData yang sudah dimuat (tanpa fetch baru).
+   Wali hanya bisa membuka rapor anaknya sendiri — datanya sudah lolos
+   bolehAksesAtlet di server. Cetak via window.print() + @media print. */
+var currentLoadedRapor=null;
+function nomorRaporTerpilih(){
+  var jarak=$("selectJarak")?$("selectJarak").value:"50m";
+  var gaya=$("selectGaya")?$("selectGaya").value:"FR";
+  var kat=$("selectKategoriGrafik")?$("selectKategoriGrafik").value:"all";
+  var nomor=jarak+" "+gaya;
+  var pts=seriWaktuUntukNomor(nomor, kat);
+  if(pts.length) return {nomor:nomor, pts:pts};
+  var hitung={};
+  (globalRiwayat||[]).forEach(function(r){ var n=r.nomorLomba||""; if(!n) return; hitung[n]=(hitung[n]||0)+1; });
+  var terbaikNomor="", terbanyak=0;
+  Object.keys(hitung).forEach(function(n){ if(hitung[n]>terbanyak){ terbanyak=hitung[n]; terbaikNomor=n; } });
+  if(!terbaikNomor) return null;
+  return {nomor:terbaikNomor, pts:seriWaktuUntukNomor(terbaikNomor, "all")};
+}
+function bukaRaporAtlet(){
+  var res=currentLoadedRapor;
+  if(!res||!res.profil){ toast("Buka rapot atlet dulu."); return; }
+  var p=res.profil||{};
+  var pil=nomorRaporTerpilih();
+  var pbDetik=pil?parseKeDetikMurni((globalBestTimes||{})[pil.nomor]||""):0;
+  var st=pil?hitungStatistikSeri(pil.pts, pbDetik):null;
+  if(pil) pil.pts.forEach(function(pt){ if(pbDetik&&Math.abs(pt.detik-pbDetik)<0.01) pt.isPb=true; });
+  var tglCetak=new Date();
+  var tglStr=String(tglCetak.getDate()).padStart(2,"0")+"/"+String(tglCetak.getMonth()+1).padStart(2,"0")+"/"+tglCetak.getFullYear();
+  var h="";
+  h+='<div class="rapor-head"><img class="rapor-logo" src="'+LOGO_ACS+'" alt="Logo ACS"><div class="rapor-head-teks"><div class="rapor-klub">ALL CAN SWIM CLUB BANJARNEGARA</div><div class="rapor-judul">RAPOR ATLET</div><div class="rapor-sub">Periode latihan &amp; lomba · Dicetak '+tglStr+'</div></div></div>';
+  h+='<div class="rapor-profil"><div><div class="rapor-nama">'+esc(p.namaLengkap||"-")+'</div><div class="rapor-meta">Panggilan: <b>'+esc(p.namaPanggilan||"-")+'</b> · '+hitungKU(p.tglLahir)+'</div></div><div class="rapor-pills"><span class="pill">'+esc(p.gender||"-")+'</span><span class="pill">Lahir: '+esc(p.tglLahir||"-")+'</span><span class="pill">NISN: '+esc(p.nisn||"-")+'</span></div></div>';
+  var keys=Object.keys(globalBestTimes||{}).sort();
+  h+='<h3 class="rapor-h3">Personal Best (PB)</h3>';
+  if(!keys.length) h+='<p class="empty">Belum ada catatan waktu.</p>';
+  else{
+    h+='<table class="rapor-tbl"><thead><tr><th>Nomor</th><th>Waktu Terbaik</th></tr></thead><tbody>';
+    keys.forEach(function(nomor){ h+='<tr><td>'+esc(nomor)+'</td><td class="mono"><b>'+esc(globalBestTimes[nomor])+'</b></td></tr>'; });
+    h+='</tbody></table>';
+  }
+  h+='<h3 class="rapor-h3">Grafik Perkembangan'+(pil?' — '+esc(pil.nomor):"")+'</h3>';
+  if(pil&&pil.pts.length){
+    h+='<svg width="100%" height="200" viewBox="0 0 600 200" preserveAspectRatio="none" class="rapor-chart">'+bangunMarkupSvgGrafik(pil.pts,{tinggi:200})+'</svg>';
+    h+='<div class="stat-mini-grid">'+htmlStatistikSeri(st)+'</div>';
+  } else h+='<p class="empty">Belum ada riwayat waktu untuk grafik.</p>';
+  var pr=res.presensi||{totalSesi:0,hadir:0,izin:0,alpha:0,persen:0};
+  var sp=res.spp||{statusBulanIni:"BELUM ADA",histori:[]};
+  h+='<div class="rapor-grid2"><div><h3 class="rapor-h3">Presensi</h3><table class="rapor-tbl"><tbody>'
+    +'<tr><td>Total sesi</td><td class="mono"><b>'+(pr.totalSesi||0)+'</b></td></tr>'
+    +'<tr><td>Hadir</td><td class="mono"><b>'+(pr.hadir||0)+'</b></td></tr>'
+    +'<tr><td>Izin</td><td class="mono"><b>'+(pr.izin||0)+'</b></td></tr>'
+    +'<tr><td>Alpha</td><td class="mono"><b>'+(pr.alpha||0)+'</b></td></tr>'
+    +'<tr><td>Kehadiran</td><td class="mono"><b>'+(pr.persen||0)+'%</b></td></tr>'
+    +'</tbody></table></div><div><h3 class="rapor-h3">SPP — Bulan Ini</h3>'
+    +'<p>Status: <b>'+esc(sp.statusBulanIni||"BELUM ADA")+'</b></p>';
+  var hist=(sp.histori||[]).slice(0,6);
+  if(hist.length){
+    h+='<table class="rapor-tbl"><thead><tr><th>Bulan</th><th>Nominal</th><th>Status</th></tr></thead><tbody>';
+    hist.forEach(function(s){ h+='<tr><td>'+esc(s.bulanTahun||"-")+'</td><td>'+esc(String(s.nominal||"-"))+'</td><td>'+esc(s.status||"-")+'</td></tr>'; });
+    h+='</tbody></table>';
+  } else h+='<p class="empty">Belum ada histori SPP.</p>';
+  h+='</div></div>';
+  var k=res.karakter||{disiplin:80,fokus:80,dayaJuang:80,catatanPelatih:"Belum ada catatan."};
+  h+='<h3 class="rapor-h3">Evaluasi Karakter</h3>';
+  [["Disiplin",k.disiplin],["Fokus",k.fokus],["Daya Juang",k.dayaJuang]].forEach(function(row){
+    h+='<div class="bar-row"><span>'+row[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(row[1]||0)+'%"></div></div><b class="mono">'+(row[1]||0)+'</b></div>';
+  });
+  h+='<p class="small" style="margin-top:8px">Catatan pelatih: '+esc(k.catatanPelatih||"Belum ada catatan.")+'</p>';
+  h+='<div class="rapor-foot"><span>ACS HUB v13.5 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
+  var sheet=$("raporSheet");
+  sheet.innerHTML='<div class="rapor-actions no-print"><button class="btn primary" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button><button class="btn" onclick="tutupRapor()">Tutup</button></div>'+h;
+  sheet.hidden=false;
+  window.scrollTo({top:0});
+}
+function tutupRapor(){ var s=$("raporSheet"); if(s){ s.hidden=true; s.innerHTML=""; } }
+function cetakRapor(){ window.print(); }
 function editWaktuHistori(rowIndex, nomorLomba, tanggal, waktu, status){
   var m=String(nomorLomba||"").match(/(\d+m)\s*(\w+)/);
   navKe("input");
@@ -2987,7 +2790,7 @@ function renderTabelMatriksA3(dataList){
 function setA3ViewMode(mode){ activeA3ViewMode=mode; muatDataRekapA3SesuaiEvent(); }
 function downloadExcelA3(){
   if(!isPelatih()) return;
-  if(typeof XLSX==="undefined"){ showAlert("Gagal","Pustaka Excel (SheetJS) belum termuat. Periksa koneksi internet."); return; }
+  if(typeof XLSX==="undefined"){ showLoading(true,"Memuat pustaka Excel…"); muatXlsx().then(function(){ showLoading(false); downloadExcelA3(); },function(){ showLoading(false); showAlert("Gagal","Pustaka Excel (SheetJS) gagal dimuat. Periksa koneksi internet."); }); return; }
   var ev=$("selectFilterEventA3").value||"all";
   var header=strukturkanHeaderMatriksA3(globalDataA3List);
   var headRow=["NO","NAMA ATLET","PA/PI","TANGGAL LAHIR"];
@@ -3063,7 +2866,7 @@ async function prosesAnalisisBukuAcaraPDF(){
   var eventName=$("baNamaEvent").value.trim();
   if(!eventName){ showAlert("Perhatian","Nama Event/Kejuaraan wajib diisi!"); return; }
   if(!fileInput.files||!fileInput.files.length){ showAlert("Perhatian","Pilih file PDF Buku Acara terlebih dahulu!"); return; }
-  if(typeof pdfjsLib==="undefined"){ showAlert("Gagal","Pustaka PDF (pdf.js) belum termuat. Periksa koneksi internet."); return; }
+  if(typeof pdfjsLib==="undefined"){ showLoading(true,"Memuat pustaka PDF…"); muatPdfJs().then(function(){ showLoading(false); prosesAnalisisBukuAcaraPDF(); },function(){ showLoading(false); showAlert("Gagal","Pustaka PDF (pdf.js) gagal dimuat. Periksa koneksi internet."); }); return; }
   var file=fileInput.files[0];
   var btn=$("btnEkstrakBukuAcara");
   var progressBox=$("baProgressContainer"), progressBar=$("baProgressBar"), progressPercent=$("baProgressPercent");
@@ -3306,7 +3109,7 @@ function prosesFileImportHasil(inputEl){
   else bacaFileImport(inputEl);
 }
 function bacaFileExcelBestTime(file){
-  if(typeof XLSX==="undefined"){ showAlert("Gagal","Pustaka Excel (SheetJS) belum termuat. Periksa koneksi internet."); return; }
+  if(typeof XLSX==="undefined"){ showLoading(true,"Memuat pustaka Excel…"); muatXlsx().then(function(){ showLoading(false); bacaFileExcelBestTime(file); },function(){ showLoading(false); showAlert("Gagal","Pustaka Excel (SheetJS) gagal dimuat. Periksa koneksi internet."); }); return; }
   showLoading(true,"Membaca Berkas Excel Best Time…","Ekstraksi rekor atlet dari "+file.name+"…");
   var reader=new FileReader();
   reader.onload=function(e){
@@ -3364,7 +3167,7 @@ async function bacaFileImport(inputEl){
   showLoading(true,"Membaca File "+file.name+"…","Mempersiapkan ekstraksi PDF…");
   try{
     if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){
-      if(typeof pdfjsLib==="undefined"){ showLoading(false); showAlert("Gagal","Pustaka PDF (pdf.js) belum termuat."); return; }
+      if(typeof pdfjsLib==="undefined"){ muatPdfJs().then(function(){ showLoading(false); bacaFileImport(inputEl); },function(){ showLoading(false); showAlert("Gagal","Pustaka PDF (pdf.js) gagal dimuat. Periksa koneksi internet."); }); return; }
       var arrayBuffer=await file.arrayBuffer();
       var pdf=await pdfjsLib.getDocument({data:arrayBuffer}).promise;
       var fullLines=[];
@@ -3669,7 +3472,6 @@ document.addEventListener("click", function(e){
 });
 window.addEventListener("DOMContentLoaded", function(){
   terapkanTema();
-  if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   $("wktTanggal").value=hariIniISO();
   $("rekapPresensiBulan").value=bulanIniYM();
   var savedEvent=localStorage.getItem("ACS_EVENT_TERDEKAT");
