@@ -439,7 +439,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.5 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.6 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -968,7 +968,7 @@ input[type=file]{font-size:13px}
     <p class="m-sub">Dari file Excel / PDF hasil lomba, atau tempel teks hasil. Hanya baris atlet ACS yang diambil; DQ / NS / DNF / SCR dilewati.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div class="field"><label class="lbl">Nama Event</label><input id="impNamaEvent" class="input" placeholder="cth: Kejurprov 2026"></div>
-      <div class="field"><label class="lbl">Tanggal Lomba</label><input type="date" id="impTanggal" class="input"></div>
+      <div class="field"><label class="lbl">Tanggal Lomba (cadangan — dipakai bila file tidak punya bulan/tahun)</label><input type="date" id="impTanggal" class="input"></div>
     </div>
     <div class="field"><label class="lbl">File Excel (.xlsx) atau PDF hasil lomba</label><input type="file" id="fileImportHasil" accept=".xlsx,.xls,.pdf" class="input" onchange="prosesFileImportHasil(this)"></div>
     <div class="field"><label class="lbl">Atau tempel teks hasil lomba</label><textarea id="txtImportArea" class="input mono" rows="6" placeholder="Tempel teks hasil lomba di sini…"></textarea></div>
@@ -976,7 +976,8 @@ input[type=file]{font-size:13px}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="prosesAnalisisTeksKejuaraan()">Analisis Teks</button></div>
     <div id="previewImportContainer" class="hidden" style="margin-top:14px">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b><span id="cntImpData">0</span> data terdeteksi</b><span style="flex:1"></span><button class="btn primary" id="btnEksekusiImport" onclick="eksekusiSimpanMasal()">Simpan Semua yang Dicentang</button></div>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="chkSelectAllImport" checked onchange="toggleSelectAllImport(this)"></th><th>Atlet</th><th>Nomor</th><th>Waktu</th><th>Status</th></tr></thead><tbody id="tblPreviewImportBody"></tbody></table></div>
+      <div id="ringkasanImportBox" class="small muted" style="margin-bottom:8px"></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="chkSelectAllImport" checked onchange="toggleSelectAllImport(this)"></th><th>Atlet</th><th>Nomor</th><th>Waktu</th><th>Tanggal</th><th>Status</th></tr></thead><tbody id="tblPreviewImportBody"></tbody></table></div>
     </div>
   </div>
 </div>
@@ -1069,6 +1070,8 @@ var globalBestTimes={};
 var globalDataA3List=[];
 var globalDataViewerBA=[];
 var parsedImportDataList=[];
+/* v13.6 — ringkasan penyaringan import terakhir (ditampilkan di preview). */
+var ringkasanImport={baru:0,duplikat:0,bukanAtlet:0,bukanKlub:0,dalamFile:0};
 var parsedBukuAcaraDataList=[];
 var listNomorLombaTerpilih=[];
 var LAST_SAVED_EVENT_NAME="";
@@ -1253,7 +1256,9 @@ function toggleFabMenu(){ $("fabSubMenu").classList.toggle("hidden"); }
 /* ---------- waktu: parse & format (klien, cermin server) ---------- */
 function parseKeDetikMurni(str){
   if(str===undefined||str===null) return 0;
-  var s=String(str).trim().replace(",",".");
+  /* v13.6: samakan dengan parseKeDetik server — rapatkan titik ganda ("1..01.44"
+     -> "1.01.44") supaya baris lama berformat titik tidak terbaca 0 detik. */
+  var s=String(str).trim().replace(",",".").replace(/\.+/g,".");
   if(/GMT/i.test(s)) return 0;
   if(/[a-zA-Z]{3,}/.test(s)) return 0;
   var parts=s.split(":");
@@ -1791,7 +1796,7 @@ function bukaRaporAtlet(){
     h+='<div class="bar-row"><span>'+row[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(row[1]||0)+'%"></div></div><b class="mono">'+(row[1]||0)+'</b></div>';
   });
   h+='<p class="small" style="margin-top:8px">Catatan pelatih: '+esc(k.catatanPelatih||"Belum ada catatan.")+'</p>';
-  h+='<div class="rapor-foot"><span>ACS HUB v13.5 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
+  h+='<div class="rapor-foot"><span>ACS HUB v13.6 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
   var sheet=$("raporSheet");
   sheet.innerHTML='<div class="rapor-actions no-print"><button class="btn primary" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button><button class="btn" onclick="tutupRapor()">Tutup</button></div>'+h;
   sheet.hidden=false;
@@ -3140,24 +3145,26 @@ function bacaFileExcelBestTime(file){
       var worksheet=workbook.Sheets[workbook.SheetNames[0]];
       var jsonData=XLSX.utils.sheet_to_json(worksheet,{defval:""});
       parsedImportDataList=[];
+      ringkasanImport={baru:0,duplikat:0,bukanAtlet:0,bukanKlub:0,dalamFile:0};
       var formattedTanggal=formatKeIndo($("impTanggal").value);
       var fallbackEventInput=$("impNamaEvent").value.trim();
       var isFilterStrict=$("chkFilterStrictAcs").checked;
       var acsClubRegex=/(ALL\s*CAN\s*SWIM|ACS\s*BANJARNEGARA|\bACS\b)/i;
+      var kunciDalamFile={};
       jsonData.forEach(function(row){
         var namaExcel=String(row["ATHLETE NAME"]||row["NAMA ATLET"]||row["ATHLETE"]||"").trim().toUpperCase();
         var eventDesc=String(row["EVENT DESCRIPTION"]||row["NOMOR LOMBA"]||row["EVENT"]||"").trim().toUpperCase();
         var timeStr=String(row["TIME"]||row["WAKTU"]||"").trim();
         var clubExcel=String(row["TEAM"]||row["CLUB"]||row["KLUB"]||"").trim().toUpperCase();
         if(!namaExcel||!eventDesc||!timeStr) return;
-        if(isFilterStrict&&clubExcel&&!acsClubRegex.test(clubExcel)) return;
+        if(isFilterStrict&&clubExcel&&!acsClubRegex.test(clubExcel)){ ringkasanImport.bukanKlub++; return; }
         var statusEventExcel=String(row["MODULE NAME"]||row["MODULE_NAME"]||row["MEET NAME"]||row["KEJUARAAN"]||"").trim();
         if(!statusEventExcel) statusEventExcel=fallbackEventInput||$("txtNamaEventTerdekat").textContent||"Kejuaraan";
         var atletMatch=globalMasterAtletList.find(function(a){
           var p=a.panggilan.trim().toUpperCase(), l=a.lengkap.trim().toUpperCase();
           return l===namaExcel||namaExcel.includes(l)||l.includes(namaExcel)||p===namaExcel;
         });
-        if(isFilterStrict&&!atletMatch) return;
+        if(isFilterStrict&&!atletMatch){ ringkasanImport.bukanAtlet++; return; }
         var namaPanggilan=atletMatch?atletMatch.panggilan:namaExcel.split(" ")[0];
         var namaLengkap=atletMatch?atletMatch.lengkap:namaExcel;
         var jarakMatch=eventDesc.match(/(50|100|200|400|800|1500)\s*M/i);
@@ -3172,12 +3179,61 @@ function bacaFileExcelBestTime(file){
         /* Normalisasi "m.ss.cc" -> "m:ss.cc" (bug v13.3: "2.02.84" terbaca 2,02 detik). */
         var mTripX=waktuClean.match(/^(\d+)\.(\d{1,2})\.(\d{1,2})$/);
         if(mTripX) waktuClean=mTripX[1]+":"+mTripX[2]+"."+mTripX[3];
-        parsedImportDataList.push({namaAtlet:namaPanggilan, namaLengkap:namaLengkap, nomorLomba:jarak+" "+kodeGaya, tanggal:formattedTanggal, waktu:waktuClean, status:statusEventExcel, checked:true});
+        /* v13.6 — tanggal PER BARIS dari kolom YEAR/MONTH file (tanggal 1 bulan itu).
+           File Spectra hanya punya tahun+bulan, tanpa hari — tanggal 1 adalah
+           pendekatan jujur, jauh lebih benar daripada satu tanggal modal untuk
+           semua baris (bug v13.5: 335 baris mendarat di satu tanggal). */
+        var tanggalBaris=formattedTanggal, bulanTahunBaris="";
+        var thn=parseInt(row["YEAR"]||row["TAHUN"]||"",10), bln=parseInt(row["MONTH"]||row["BULAN"]||"",10);
+        if(thn>=2000&&thn<=2100&&bln>=1&&bln<=12){
+          bulanTahunBaris=thn+"-"+String(bln).padStart(2,"0");
+          tanggalBaris=formatKeIndo(bulanTahunBaris+"-01");
+        }else if(formattedTanggal){
+          var pTgl=formattedTanggal.split("/");
+          if(pTgl.length===3) bulanTahunBaris=pTgl[2]+"-"+pTgl[1];
+        }
+        /* Dedupe dalam file: baris yang sama persis (atlet+nomor+waktu+tanggal). */
+        var kunciFile=String(namaPanggilan).toUpperCase()+"|"+(jarak+" "+kodeGaya).toUpperCase()+"|"+waktuClean+"|"+tanggalBaris;
+        if(kunciDalamFile[kunciFile]){ ringkasanImport.dalamFile++; return; }
+        kunciDalamFile[kunciFile]=true;
+        parsedImportDataList.push({namaAtlet:namaPanggilan, namaLengkap:namaLengkap, nomorLomba:jarak+" "+kodeGaya, tanggal:tanggalBaris, bulanTahun:bulanTahunBaris, waktu:waktuClean, status:statusEventExcel, checked:true});
       });
-      showLoading(false);
-      if(!parsedImportDataList.length){ showAlert("Gagal","Tidak ada rekor atlet ACS yang cocok ditemukan."); return; }
-      renderTablePreviewImport();
-      toast("Berhasil mengurai "+parsedImportDataList.length+" rekor dari Excel.");
+      if(!parsedImportDataList.length){ showLoading(false); showAlert("Gagal","Tidak ada rekor atlet ACS yang cocok ditemukan."); return; }
+      /* v13.6 — saring duplikat terhadap LOG_WAKTU SEBELUM preview (pre-check server).
+         Aturan: (A) label lomba sama persis, atau (B) label umum (Kejuaraan/Latihan)
+         di bulan yang sama. Tanpa ini, baris yang sudah ada akan masuk dobel
+         karena tanggalnya beda dengan yang di sheet (cek server lama hanya
+         mengenal duplikat bila tanggalnya sama). */
+      showLoading(true,"Memeriksa duplikat…","Membandingkan dengan database waktu yang sudah ada…");
+      panggilBackend("ambilKunciWaktuAda",[getToken()]).then(function(resKunci){
+        var setA={}, setB={};
+        (resKunci.kunciA||[]).forEach(function(k){ setA[k]=true; });
+        (resKunci.kunciB||[]).forEach(function(k){ setB[k]=true; });
+        var tersaring=[];
+        parsedImportDataList.forEach(function(item){
+          var detik=parseKeDetikMurni(item.waktu);
+          var namaK=String(item.namaAtlet||"").toUpperCase().replace(/\s+/g," ").trim();
+          var nomorK=String(item.nomorLomba||"").toUpperCase();
+          var kA=namaK+"|"+nomorK+"|"+Number(detik).toFixed(2)+"|"+String(item.status||"").toUpperCase();
+          var kB=namaK+"|"+nomorK+"|"+Number(detik).toFixed(2)+"|"+(item.bulanTahun||"");
+          if(setA[kA]||setB[kB]){ ringkasanImport.duplikat++; return; }
+          tersaring.push(item);
+        });
+        parsedImportDataList=tersaring;
+        ringkasanImport.baru=parsedImportDataList.length;
+        showLoading(false);
+        if(!parsedImportDataList.length){ showAlert("Semua Sudah Ada","Semua baris di file ini sudah ada di database (duplikat). Tidak ada yang perlu diimport."); return; }
+        renderTablePreviewImport();
+        toast("Berhasil mengurai "+parsedImportDataList.length+" rekor baru dari Excel.");
+      },function(err){
+        /* Pre-check gagal (mis. Kode.gs lama belum di-deploy): tampilkan semua
+           baris apa adanya — server tetap menyaring saat simpan (dedupeLomba). */
+        ringkasanImport.baru=parsedImportDataList.length;
+        ringkasanImport.duplikat=0;
+        showLoading(false);
+        renderTablePreviewImport();
+        toast("Pre-check duplikat gagal ("+err.message+") — preview menampilkan semua baris; duplikat tetap disaring saat simpan.");
+      });
     }catch(err){ showLoading(false); showAlert("Gagal Membaca Excel", err.toString()); }
   };
   reader.readAsArrayBuffer(file);
@@ -3295,9 +3351,20 @@ function renderTablePreviewImport(){
       "<td style='font-weight:700'>"+esc(item.namaLengkap)+" <span class='small' style='color:var(--accent)'>("+esc(item.namaAtlet)+")</span></td>"+
       "<td style='color:var(--amber);font-weight:600'>"+esc(item.nomorLomba)+"</td>"+
       "<td class='mono' style='color:var(--accent);font-weight:700'>"+esc(item.waktu)+"</td>"+
+      "<td class='mono'>"+esc(item.tanggal||"")+"</td>"+
       "<td><span class='pill wait'>"+esc(item.status)+"</span></td></tr>";
   });
   $("cntImpData").innerText=parsedImportDataList.length;
+  var rb=$("ringkasanImportBox");
+  if(rb){
+    var bagian=[];
+    if(ringkasanImport.baru) bagian.push("<b style=\"color:var(--accent)\">"+ringkasanImport.baru+" baru</b>");
+    if(ringkasanImport.duplikat) bagian.push(ringkasanImport.duplikat+" sudah ada di database — dilewati");
+    if(ringkasanImport.bukanAtlet) bagian.push(ringkasanImport.bukanAtlet+" bukan atlet aktif (sudah keluar / tidak dikenal) — dilewati");
+    if(ringkasanImport.bukanKlub) bagian.push(ringkasanImport.bukanKlub+" bukan klub ACS — dilewati");
+    if(ringkasanImport.dalamFile) bagian.push(ringkasanImport.dalamFile+" dobel di dalam file — dilewati");
+    rb.innerHTML=bagian.length?("Ringkasan: "+bagian.join(" · ")):"";
+  }
   $("previewImportContainer").classList.remove("hidden");
 }
 function toggleSelectAllImport(chkMaster){
@@ -3310,7 +3377,7 @@ function eksekusiSimpanMasal(){
   showConfirm("Konfirmasi Simpan Masal","Akan menyimpan "+dataFinal.length+" rekor waktu kejuaraan ke Rapot ACS. Lanjutkan?","Ya, Simpan Semua").then(function(ya){
     if(!ya) return;
     showLoading(true,"Menyimpan "+dataFinal.length+" Record ke Cloud…");
-    panggilBackend("simpanWaktuLatihanMasal", [getToken(), dataFinal]).then(function(resBackend){
+    panggilBackend("simpanWaktuLatihanMasal", [getToken(), dataFinal, {dedupeLomba:true}]).then(function(resBackend){
       showLoading(false);
       if(tanganiResError(resBackend)) return;
       var pesanImpor="Berhasil mengimpor "+(resBackend.disimpan||0)+" rekor waktu.";
