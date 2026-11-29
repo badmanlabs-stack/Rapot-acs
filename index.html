@@ -1637,6 +1637,23 @@ function pasangTooltipGrafik(){
   });
 }
 
+/* Parse tanggal "dd/mm/yyyy" (format LOG_WAKTU) atau ISO "yyyy-mm-dd"
+   menjadi milidetik. JANGAN pakai new Date(string) atau localeCompare
+   pada string tanggal: "14/5/2026" < "24/10/2026" < "30/07/2026"
+   secara leksikal padahal kronologisnya 14/5 < 30/07 < 24/10 —
+   itulah bug grafik v13.5 (29 Nov 2026): garis tidak kronologis dan
+   "Tren vs Sesi Pertama" salah. Tanggal yang tak bisa diparse = 0
+   (diurutkan paling awal). */
+function parseTanggalKeMs(str){
+  if(!str) return 0;
+  var s=String(str).trim();
+  var iso=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(iso) return new Date(+iso[1],+iso[2]-1,+iso[3]).getTime();
+  var dmy=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if(dmy) return new Date(+dmy[3],+dmy[2]-1,+dmy[1]).getTime();
+  return 0;
+}
+
 /* Seri waktu kronologis untuk satu nomor (dipakai grafik profil + rapor). */
 function seriWaktuUntukNomor(nomor, kat){
   var rows=(globalRiwayat||[]).filter(function(r){
@@ -1645,7 +1662,11 @@ function seriWaktuUntukNomor(nomor, kat){
     if(kat==="Kejuaraan") return r.status!=="Latihan";
     return true;
   });
-  rows.sort(function(a,b){ return String(a.tanggal||"").localeCompare(String(b.tanggal||"")); });
+  rows.sort(function(a,b){
+    var d=parseTanggalKeMs(a.tanggal)-parseTanggalKeMs(b.tanggal);
+    if(d) return d;
+    return (a.rowIndex||0)-(b.rowIndex||0);
+  });
   return rows.map(function(r){ return {tanggal:r.tanggal, detik:parseKeDetikMurni(r.waktu||""), status:r.status||"Latihan", waktu:r.waktu||"", rowIndex:r.rowIndex||0}; }).filter(function(p){ return p.detik>0; });
 }
 function hitungStatistikSeri(pts, pbDetik){
