@@ -227,6 +227,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .fab-menu svg{width:17px;height:17px;color:var(--accent)}
 /* Modal */
 .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow-y:auto}
+/* v13.6.1 — dialog generik (konfirmasi/alert/prompt: showConfirm/showAlert/showPrompt) harus SELALU di atas modal lain. Sebelumnya z-index-nya sama dengan .modal-back (60) dan kalah urutan DOM dengan importMasalModal, sehingga tombol "Ya, Simpan Semua" tidak bisa diklik. */ #genericModalBack{z-index:100}
 .modal{background:var(--surface);border:1px solid var(--line);border-radius:18px;width:100%;max-width:560px;padding:20px;box-shadow:var(--shadow);margin:auto 0}
 .modal.wide{max-width:860px}
 .modal h3{font-size:17px;font-weight:800}
@@ -439,7 +440,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.6 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.6.1 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1796,7 +1797,7 @@ function bukaRaporAtlet(){
     h+='<div class="bar-row"><span>'+row[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(row[1]||0)+'%"></div></div><b class="mono">'+(row[1]||0)+'</b></div>';
   });
   h+='<p class="small" style="margin-top:8px">Catatan pelatih: '+esc(k.catatanPelatih||"Belum ada catatan.")+'</p>';
-  h+='<div class="rapor-foot"><span>ACS HUB v13.6 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
+  h+='<div class="rapor-foot"><span>ACS HUB v13.6.1 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
   var sheet=$("raporSheet");
   sheet.innerHTML='<div class="rapor-actions no-print"><button class="btn primary" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button><button class="btn" onclick="tutupRapor()">Tutup</button></div>'+h;
   sheet.hidden=false;
