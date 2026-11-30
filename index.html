@@ -440,7 +440,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.6.1 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.6.2 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1797,7 +1797,7 @@ function bukaRaporAtlet(){
     h+='<div class="bar-row"><span>'+row[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(row[1]||0)+'%"></div></div><b class="mono">'+(row[1]||0)+'</b></div>';
   });
   h+='<p class="small" style="margin-top:8px">Catatan pelatih: '+esc(k.catatanPelatih||"Belum ada catatan.")+'</p>';
-  h+='<div class="rapor-foot"><span>ACS HUB v13.6.1 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
+  h+='<div class="rapor-foot"><span>ACS HUB v13.6.2 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
   var sheet=$("raporSheet");
   sheet.innerHTML='<div class="rapor-actions no-print"><button class="btn primary" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button><button class="btn" onclick="tutupRapor()">Tutup</button></div>'+h;
   sheet.hidden=false;
@@ -1825,7 +1825,9 @@ function hapusWaktuHistori(rowIndex){
       showLoading(false);
       if(tanganiResError(res)) return;
       toast(res.success||"Waktu berhasil dihapus.");
-      if(currentLoadedProfil) openAthleteProfile(currentLoadedProfil.namaPanggilan); else muatAwalSistem();
+      /* v13.6.2 — muat ulang daftar atlet agar Hall of Fame + dashboard langsung
+         menampilkan perubahan (cache server sudah dihapus di hapusWaktuLatihan). */
+      if(currentLoadedProfil){ openAthleteProfile(currentLoadedProfil.namaPanggilan); muatAwalSistem(true,true); } else muatAwalSistem(true,true);
     }});
   });
 }
@@ -3093,8 +3095,10 @@ function prosesSimpanWaktu(){
     if(tanganiResError(res)) return;
     toast((res.success||"Berhasil menyimpan catatan waktu!")+(res.waStatus?(" ("+res.waStatus+")"):""));
     resetFormWaktu();
-    if(currentLoadedProfil && currentLoadedProfil.namaPanggilan===namaAtlet) openAthleteProfile(namaAtlet);
-    else muatAwalSistem();
+    /* v13.6.2 — muat ulang daftar atlet agar Hall of Fame + dashboard langsung
+       menampilkan PB baru (cache server sudah dihapus di simpanWaktuLatihan). */
+    if(currentLoadedProfil && currentLoadedProfil.namaPanggilan===namaAtlet){ openAthleteProfile(namaAtlet); muatAwalSistem(true,true); }
+    else muatAwalSistem(true,true);
   }, gagalServer);
 }
 
@@ -3385,8 +3389,9 @@ function eksekusiSimpanMasal(){
       if(resBackend.ditolak) pesanImpor+=" "+resBackend.ditolak+" baris ditolak (atlet tidak dikenal / duplikat / waktu tidak wajar).";
       showAlert("Berhasil Impor!",pesanImpor).then(function(){
         tutupModal("importMasalModal");
-        if(currentLoadedProfil) openAthleteProfile(currentLoadedProfil.namaPanggilan);
-        else muatAwalSistem();
+        /* v13.6.2 — muat ulang daftar atlet (lihat simpan manual). */
+        if(currentLoadedProfil){ openAthleteProfile(currentLoadedProfil.namaPanggilan); muatAwalSistem(true,true); }
+        else muatAwalSistem(true,true);
       });
     }, gagalServer);
   });
@@ -3496,7 +3501,8 @@ function simpanSesiCepat(){
       renderSesiCepat();
       var pesan="Berhasil menyimpan "+(resBackend.disimpan||0)+" waktu.";
       if(resBackend.ditolak) pesan+=" "+resBackend.ditolak+" baris ditolak dan tetap tampil di form:\n"+gagal.slice(0,5).join("\n");
-      showAlert("Sesi Tersimpan", pesan);
+      /* v13.6.2 — muat ulang daftar atlet setelah alert ditutup (lihat simpan manual). */
+      showAlert("Sesi Tersimpan", pesan).then(function(){ muatAwalSistem(true,true); });
     }, gagalServer);
   });
 }
