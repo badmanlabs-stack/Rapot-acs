@@ -440,7 +440,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.6.3 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.6.4 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1753,6 +1753,7 @@ function nomorRaporTerpilih(){
   if(!terbaikNomor) return null;
   return {nomor:terbaikNomor, pts:seriWaktuUntukNomor(terbaikNomor, "all")};
 }
+/* v13.6.4 — lembar rapor langsung terlihat (scrollIntoView, bukan lompat ke atas) + cetak via bridge Android bila ada. */
 function bukaRaporAtlet(){
   var res=currentLoadedRapor;
   if(!res||!res.profil){ toast("Buka rapot atlet dulu."); return; }
@@ -1802,14 +1803,14 @@ function bukaRaporAtlet(){
     h+='<div class="bar-row"><span>'+row[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(row[1]||0)+'%"></div></div><b class="mono">'+(row[1]||0)+'</b></div>';
   });
   h+='<p class="small" style="margin-top:8px">Catatan pelatih: '+esc(k.catatanPelatih||"Belum ada catatan.")+'</p>';
-  h+='<div class="rapor-foot"><span>ACS HUB v13.6.3 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
+  h+='<div class="rapor-foot"><span>ACS HUB v13.6.4 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
   var sheet=$("raporSheet");
   sheet.innerHTML='<div class="rapor-actions no-print"><button class="btn primary" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button><button class="btn" onclick="tutupRapor()">Tutup</button></div>'+h;
   sheet.hidden=false;
-  window.scrollTo({top:0});
+  sheet.scrollIntoView();
 }
 function tutupRapor(){ var s=$("raporSheet"); if(s){ s.hidden=true; s.innerHTML=""; } }
-function cetakRapor(){ window.print(); }
+function cetakRapor(){ try{ if(window.AndroidPrint && typeof window.AndroidPrint.cetak==="function"){ window.AndroidPrint.cetak(); return; } }catch(e){} window.print(); }
 function editWaktuHistori(rowIndex, nomorLomba, tanggal, waktu, status){
   var m=String(nomorLomba||"").match(/(\d+m)\s*(\w+)/);
   navKe("input");
