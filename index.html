@@ -441,7 +441,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.6.5 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.6.6 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1560,11 +1560,12 @@ function renderProfilePage(res){
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap" class="hanya-pelatih"><button class="btn" onclick="editAtletIni()">✏️ Edit Profil</button><button class="btn" onclick="bukaModalKarakter()">📝 Input Karakter</button><button class="btn" onclick="resetPasswordWaliIni()">🔑 Reset Password Wali</button></div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" onclick="bukaRaporAtlet()">📄 Lihat Rapor</button></div>';
   h+='</div></div>';
-  /* QR Absen */
+  /* QR Absen — ringkas: kecil di profil, klik → modal besar (Aryo 1 Des 16:33) */
   var kodeQrAbsen=(p.namaPanggilan||"").trim().toUpperCase();
   var svgQrAbsen=qrAbsenSvg(kodeQrAbsen);
   if(svgQrAbsen){
-    h+='<div class="card"><h3>QR Absen</h3><div class="sub">Tunjukkan ke pelatih — scan lewat Presensi → Scan QR.</div><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="qr-absen" style="width:160px;max-width:60vw;background:#fff;padding:8px;border-radius:12px;border:1px solid var(--line)">'+svgQrAbsen+'</div><div><p class="small muted">Kode: <b class="mono" style="font-size:16px;color:var(--ink)">'+esc(kodeQrAbsen)+'</b></p><p class="small muted">Satu QR per atlet — isinya nama panggilan.</p></div></div></div>';
+    h+='<div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="qr-absen" style="width:72px;flex:0 0 72px;background:#fff;padding:4px;border-radius:8px;border:1px solid var(--line);cursor:pointer" onclick="tampilkanQrAbsenBesar()" title="Ketuk untuk memperbesar">'+svgQrAbsen+'</div><div><h3 style="margin:0">QR Absen</h3><p class="small muted" style="margin:2px 0 0">Kode: <b class="mono" style="color:var(--ink)">'+esc(kodeQrAbsen)+'</b> · ketuk QR untuk memperbesar</p></div></div>';
+    h+='<div id="qrAbsenBesar" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:300;align-items:center;justify-content:center;padding:16px" onclick="tutupQrAbsenBesar()"><div style="background:#fff;padding:20px;border-radius:16px;text-align:center;max-width:92vw" onclick="event.stopPropagation()"><div class="qr-absen" style="width:260px;max-width:72vw;margin:0 auto">'+svgQrAbsen+'</div><p style="margin:12px 0 2px">Kode: <b class="mono" style="font-size:18px">'+esc(kodeQrAbsen)+'</b></p><p class="small muted">Tunjukkan ke pelatih — scan lewat Presensi → Scan QR.</p><button class="btn primary" onclick="tutupQrAbsenBesar()">Tutup</button></div></div></div>';
   }
   /* Karakter */
   var k=res.karakter||{disiplin:80,fokus:80,dayaJuang:80,catatanPelatih:"Belum ada catatan."};
@@ -1779,6 +1780,8 @@ function qrAbsenSvg(namaPanggilan){
   if(!kode || typeof qrcode==="undefined") return "";
   try{ var qr=qrcode(0,"M"); qr.addData(kode); qr.make(); return qr.createSvgTag({cellSize:4,margin:8}); }catch(e){ return ""; }
 }
+function tampilkanQrAbsenBesar(){ var m=$("qrAbsenBesar"); if(m) m.style.display="flex"; }
+function tutupQrAbsenBesar(){ var m=$("qrAbsenBesar"); if(m) m.style.display="none"; }
 function bukaRaporAtlet(){
   var res=currentLoadedRapor;
   if(!res||!res.profil){ toast("Buka rapot atlet dulu."); return; }
@@ -1828,7 +1831,7 @@ function bukaRaporAtlet(){
     h+='<div class="bar-row"><span>'+row[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(row[1]||0)+'%"></div></div><b class="mono">'+(row[1]||0)+'</b></div>';
   });
   h+='<p class="small" style="margin-top:8px">Catatan pelatih: '+esc(k.catatanPelatih||"Belum ada catatan.")+'</p>';
-  h+='<div class="rapor-foot"><span>ACS HUB v13.6.5 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
+  h+='<div class="rapor-foot"><span>ACS HUB v13.6.6 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
   var sheet=$("raporSheet");
   sheet.innerHTML='<div class="rapor-actions no-print"><button class="btn primary" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button><button class="btn" onclick="tutupRapor()">Tutup</button></div>'+h;
   sheet.hidden=false;
