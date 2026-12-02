@@ -441,7 +441,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.6.6 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.6.7 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1276,9 +1276,14 @@ function parseKeDetikMurni(str){
   if(/GMT/i.test(s)) return 0;
   if(/[a-zA-Z]{3,}/.test(s)) return 0;
   var parts=s.split(":");
-  if(parts.length===2){ var m=parseFloat(parts[0])||0, d=parseFloat(parts[1])||0; return m*60+d; }
+  /* v13.6.7 — detik >= 60 tidak valid ("37:70", "3:74.87"): kembalikan 0
+     supaya baris salah ketik tidak merusak grafik/PB (dulu terbaca
+     37 mnt 70 dtk = 2290 dtk, grafik 50m FR AZKA melonjak ke 38:10).
+     Validasi simpan sudah menolak detikCek<=0, jadi baris seperti ini
+     juga tidak bisa masuk lewat simpan manual/Sesi Cepat. */
+  if(parts.length===2){ var m=parseFloat(parts[0])||0, d=parseFloat(parts[1])||0; if(d>=60) return 0; return m*60+d; }
   var dotParts=s.split(".");
-  if(dotParts.length===3){ var m2=parseFloat(dotParts[0])||0, d2=parseFloat(dotParts[1])||0, c2=parseFloat("0."+dotParts[2])||0; return m2*60+d2+c2; }
+  if(dotParts.length===3){ var m2=parseFloat(dotParts[0])||0, d2=parseFloat(dotParts[1])||0, c2=parseFloat("0."+dotParts[2])||0; if(d2>=60) return 0; return m2*60+d2+c2; }
   var v=parseFloat(s); if(isNaN(v)) return 0; if(v<5||v>7200) return 0; return v;
 }
 function formatDetikKeMenit(detik){
@@ -1831,7 +1836,7 @@ function bukaRaporAtlet(){
     h+='<div class="bar-row"><span>'+row[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(row[1]||0)+'%"></div></div><b class="mono">'+(row[1]||0)+'</b></div>';
   });
   h+='<p class="small" style="margin-top:8px">Catatan pelatih: '+esc(k.catatanPelatih||"Belum ada catatan.")+'</p>';
-  h+='<div class="rapor-foot"><span>ACS HUB v13.6.6 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
+  h+='<div class="rapor-foot"><span>ACS HUB v13.6.7 · Dicetak '+tglStr+'</span><span>Pelatih,&nbsp;&nbsp;___________________</span></div>';
   var sheet=$("raporSheet");
   sheet.innerHTML='<div class="rapor-actions no-print"><button class="btn primary" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button><button class="btn" onclick="tutupRapor()">Tutup</button></div>'+h;
   sheet.hidden=false;
