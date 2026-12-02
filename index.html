@@ -441,7 +441,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.7.0-tahap1 · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.7.0-tahap2 · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -896,8 +896,9 @@ input[type=file]{font-size:13px}
 <!-- ===== MODAL: PENDAFTARAN LOMBA MANDIRI (WALI) ===== -->
 <div class="modal-back hidden" id="modalDaftarLombaWali">
   <div class="modal wide">
-    <div class="modal-head"><h3>Pendaftaran Lomba Mandiri (Wali)</h3><button class="x-btn" onclick="tutupModal('modalDaftarLombaWali')">✕</button></div>
+    <div class="modal-head"><h3 id="txtTitleFormWali">Pendaftaran Lomba Mandiri (Wali)</h3><button class="x-btn" onclick="tutupModal('modalDaftarLombaWali')">✕</button></div>
     <p class="m-sub">Pilih event dan centang nomor lomba yang diikuti (tanpa batas jumlah nomor; koreksi juknis dilakukan pelatih).</p>
+    <input type="hidden" id="waliPdfIsEditMode" value="0">
     <div class="field">
       <label class="lbl">Nama Atlet</label>
       <div id="waliPdfAtletDisplay" class="input" style="background:var(--bg);font-weight:700">-</div>
@@ -920,7 +921,7 @@ input[type=file]{font-size:13px}
     <div class="m-actions">
       <span style="flex:1"></span>
       <button class="btn" onclick="tutupModal('modalDaftarLombaWali')">Batal</button>
-      <button class="btn primary" onclick="prosesSimpanPendaftaranWali()">Simpan Pendaftaran</button>
+      <button class="btn primary" id="btnSimpanPendaftaranWali" onclick="prosesSimpanPendaftaranWali()">Simpan Pendaftaran</button>
     </div>
   </div>
 </div>
@@ -2665,7 +2666,7 @@ function updateOpsiNomorLomba(){
   var jarakOpts, gayaOpts;
   if(kat==="Fun"){ jarakOpts=["25m","50m","100m"]; gayaOpts=["FR","BR","BK","BU","Papan FR","Papan BR","Papan BK","Papan BU","Fin FR","Fin BK","Fin BU"]; }
   else if(kat==="Krapsi"||kat==="Kras"){ jarakOpts=["50m","100m","200m","400m","800m","1500m"]; gayaOpts=["FR","BR","BK","BU","IM"]; }
-  else { jarakOpts=["50m","100m","200m","400m","800m"]; gayaOpts=["FR","BR","BK","BU","IM"]; }
+  else { jarakOpts=["25m","50m","100m","200m","400m","800m"]; gayaOpts=["FR","BR","BK","BU","IM","Papan FR","Papan BR","Papan BK","Papan BU","Fin FR","Fin BK","Fin BU"]; }
   $("pdfSelectJarak").innerHTML=jarakOpts.map(function(j){ return "<option>"+j+"</option>"; }).join("");
   $("pdfSelectGaya").innerHTML=gayaOpts.map(function(g){ return "<option>"+g+"</option>"; }).join("");
 }
@@ -2709,8 +2710,9 @@ function prosesSimpanPendaftaranLomba(){
     kirimWa:$("chkKirimWaPendaftaran").checked,
     tanggalInput:new Date().toLocaleDateString("id-ID")
   };
-  showLoading(true,"Menyimpan pendaftaran lomba…");
-  panggilBackend("simpanPendaftaranLomba", [getToken(), paket]).then(function(res){
+  var fnBackend=paket.isEditMode?"ubahPendaftaranLombaPelatih":"simpanPendaftaranLomba";
+  showLoading(true, paket.isEditMode?"Menyimpan koreksi pendaftaran…":"Menyimpan pendaftaran lomba…");
+  panggilBackend(fnBackend, [getToken(), paket]).then(function(res){
     showLoading(false);
     if(tanganiResError(res)) return;
     LAST_SAVED_EVENT_NAME=res.eventNameSaved||namaEvent;
@@ -2736,9 +2738,12 @@ function kirimWaManualPendaftaran(){
     toast(res.success||"Pesan WA terkirim.");
   }, gagalServer);
 }
-function bukaModalEditPendaftaranAtlet(namaAtletKey){
+function bukaModalEditPendaftaranAtlet(namaAtletKey, namaEvent){
   var record=globalDataA3List.find(function(item){
-    return item.namaAtlet.toUpperCase().includes(namaAtletKey.toUpperCase())||namaAtletKey.toUpperCase().includes(item.namaAtlet.toUpperCase());
+    var matchAtlet=item.namaAtlet.toUpperCase().includes(namaAtletKey.toUpperCase())||namaAtletKey.toUpperCase().includes(item.namaAtlet.toUpperCase());
+    if(!matchAtlet) return false;
+    if(namaEvent) return String(item.namaEvent||"").toUpperCase()===String(namaEvent||"").toUpperCase();
+    return true;
   });
   if(!record){ showAlert("Error","Data pendaftaran atlet tidak ditemukan."); return; }
   bukaModalPendaftaranLomba(null, record.namaEvent);
@@ -2781,8 +2786,9 @@ function muatDataRekapA3SesuaiEvent(){
     else { $("txtCountA3").innerText=globalDataA3List.length; renderTabelMatriksA3(globalDataA3List); }
   }});
 }
-/* ---------- Pendaftaran Lomba Mandiri (Wali) — Tahap 1 ---------- */
+/* ---------- Pendaftaran Lomba Mandiri (Wali) — Tahap 1 & 2 ---------- */
 var globalEventLombaDetailList=[];
+var waliPendingEditNomors=null;
 function muatEventLombaUntukWali(){
   if(!isWali()) return;
   var box=$("containerEventLombaWali");
@@ -2821,7 +2827,15 @@ function renderEventLombaWaliCards(){
 function isiSelectEventWali(eventTerpilih){
   var sel=$("waliPdfSelectEvent");
   if(!sel) return;
+  var isEdit=($("waliPdfIsEditMode")&&$("waliPdfIsEditMode").value==="1");
   if(!globalEventLombaDetailList.length){
+    if(isEdit && eventTerpilih){
+      sel.innerHTML='<option value="'+esc(eventTerpilih)+'">'+esc(eventTerpilih)+'</option>';
+      sel.value=eventTerpilih;
+      sel.disabled=true;
+      onWaliEventChange();
+      return;
+    }
     sel.innerHTML='<option value="">-- Belum Ada Event Tersedia --</option>';
     onWaliEventChange();
     return;
@@ -2835,13 +2849,24 @@ function isiSelectEventWali(eventTerpilih){
   });
   if(eventTerpilih && globalEventLombaDetailList.some(function(e){ return e.namaEvent===eventTerpilih; })){
     sel.value=eventTerpilih;
+  } else if(isEdit && eventTerpilih){
+    var oExtra=document.createElement("option");
+    oExtra.value=eventTerpilih; oExtra.textContent=eventTerpilih;
+    sel.appendChild(oExtra);
+    sel.value=eventTerpilih;
   } else {
     sel.value=globalEventLombaDetailList[0].namaEvent;
   }
+  sel.disabled=isEdit;
   onWaliEventChange();
 }
 function bukaModalDaftarLombaWali(eventTerpilih){
   if(!isWali()) return;
+  waliPendingEditNomors=null;
+  if($("waliPdfIsEditMode")) $("waliPdfIsEditMode").value="0";
+  if($("txtTitleFormWali")) $("txtTitleFormWali").textContent="Pendaftaran Lomba Mandiri (Wali)";
+  if($("btnSimpanPendaftaranWali")) $("btnSimpanPendaftaranWali").textContent="Simpan Pendaftaran";
+  if($("waliPdfSelectEvent")) $("waliPdfSelectEvent").disabled=false;
   var atlet=(globalMasterAtletList && globalMasterAtletList[0])||null;
   var atletNama=atlet?(atlet.lengkap+" ("+atlet.panggilan+")"):(currentUserSession.atletKey||"-");
   $("waliPdfAtletDisplay").textContent=atletNama;
@@ -2861,6 +2886,36 @@ function bukaModalDaftarLombaWali(eventTerpilih){
     }, gagalServer);
   }
 }
+function bukaModalUbahLombaWali(namaEvent){
+  if(!isWali()) return;
+  var record=globalDataA3List.find(function(item){
+    return String(item.namaEvent||"").toLowerCase()===String(namaEvent||"").toLowerCase();
+  });
+  if(!record){ showAlert("Error","Data pendaftaran event tidak ditemukan."); return; }
+  var rawNomors=Array.isArray(record.nomorList)?record.nomorList:(Array.isArray(record.nomorDiikuti)?record.nomorDiikuti:String(record.nomorDiikuti||"").split(","));
+  waliPendingEditNomors=rawNomors.map(function(n){ return String(n||"").trim(); }).filter(function(n){ return n!==""; });
+  if($("waliPdfIsEditMode")) $("waliPdfIsEditMode").value="1";
+  if($("txtTitleFormWali")) $("txtTitleFormWali").textContent="Ubah Nomor Lomba (Wali)";
+  if($("btnSimpanPendaftaranWali")) $("btnSimpanPendaftaranWali").textContent="Simpan Perubahan";
+  var atlet=(globalMasterAtletList && globalMasterAtletList[0])||null;
+  var atletNama=atlet?(atlet.lengkap+" ("+atlet.panggilan+")"):(record.namaAtlet||currentUserSession.atletKey||"-");
+  $("waliPdfAtletDisplay").textContent=atletNama;
+  bukaModal("modalDaftarLombaWali");
+  if(globalEventLombaDetailList && globalEventLombaDetailList.length){
+    isiSelectEventWali(record.namaEvent);
+  } else {
+    $("waliPdfSelectEvent").innerHTML='<option value="">-- Memuat Daftar Event... --</option>';
+    $("waliPdfEventInfo").innerHTML='<span class="small muted">Memuat detail event…</span>';
+    $("waliPdfNomorCheckboxes").innerHTML="";
+    hitungTotalBiayaWali();
+    panggilBackend("getDaftarEventLombaDetail", [getToken()]).then(function(list){
+      if(tanganiResError(list)) return;
+      globalEventLombaDetailList=Array.isArray(list)?list:[];
+      renderEventLombaWaliCards();
+      isiSelectEventWali(record.namaEvent);
+    }, gagalServer);
+  }
+}
 function getOpsiNomorStandarWali(kategori){
   var kat=String(kategori||"Resmi").trim().toLowerCase();
   if(kat==="fun"){
@@ -2871,12 +2926,21 @@ function getOpsiNomorStandarWali(kategori){
       {grup:"Gaya Kupu-Kupu (BU)", nomor:["25m BU","50m BU","100m BU","25m Papan BU","50m Papan BU","50m Fin BU"]}
     ];
   }
-  var jarakBiasa=(kat==="krapsi"||kat==="kras")?["50m","100m","200m","400m","800m","1500m"]:["50m","100m","200m","400m","800m"];
+  if(kat==="krapsi"||kat==="kras"){
+    var jarakKr=["50m","100m","200m","400m","800m","1500m"];
+    return [
+      {grup:"Gaya Bebas (FR)", nomor:jarakKr.map(function(j){ return j+" FR"; })},
+      {grup:"Gaya Dada (BR)", nomor:["50m BR","100m BR","200m BR"]},
+      {grup:"Gaya Punggung (BK)", nomor:["50m BK","100m BK","200m BK"]},
+      {grup:"Gaya Kupu-Kupu (BU)", nomor:["50m BU","100m BU","200m BU"]},
+      {grup:"Gaya Ganti (IM)", nomor:["200m IM","400m IM"]}
+    ];
+  }
   return [
-    {grup:"Gaya Bebas (FR)", nomor:jarakBiasa.map(function(j){ return j+" FR"; })},
-    {grup:"Gaya Dada (BR)", nomor:["50m BR","100m BR","200m BR"]},
-    {grup:"Gaya Punggung (BK)", nomor:["50m BK","100m BK","200m BK"]},
-    {grup:"Gaya Kupu-Kupu (BU)", nomor:["50m BU","100m BU","200m BU"]},
+    {grup:"Gaya Bebas (FR)", nomor:["25m FR","50m FR","100m FR","200m FR","400m FR","800m FR","25m Papan FR","50m Papan FR","50m Fin FR"]},
+    {grup:"Gaya Dada (BR)", nomor:["25m BR","50m BR","100m BR","200m BR","25m Papan BR","50m Papan BR"]},
+    {grup:"Gaya Punggung (BK)", nomor:["25m BK","50m BK","100m BK","200m BK","25m Papan BK","50m Papan BK","50m Fin BK"]},
+    {grup:"Gaya Kupu-Kupu (BU)", nomor:["25m BU","50m BU","100m BU","200m BU","25m Papan BU","50m Papan BU","50m Fin BU"]},
     {grup:"Gaya Ganti (IM)", nomor:["200m IM","400m IM"]}
   ];
 }
@@ -2901,13 +2965,31 @@ function onWaliEventChange(){
       +'<span class="pill info">'+formatRupiah(evObj.biayaPerNomor||0)+' / nomor</span></div>';
   }
   var groups=getOpsiNomorStandarWali(evObj.kategori);
+  var editMap={};
+  var listedMap={};
+  if(Array.isArray(waliPendingEditNomors)){
+    waliPendingEditNomors.forEach(function(n){ editMap[String(n).toLowerCase()]=n; });
+  }
+  groups.forEach(function(g){
+    g.nomor.forEach(function(n){ listedMap[n.toLowerCase()]=true; });
+  });
+  var extraNomors=[];
+  if(Array.isArray(waliPendingEditNomors)){
+    waliPendingEditNomors.forEach(function(n){
+      if(!listedMap[String(n).toLowerCase()]) extraNomors.push(n);
+    });
+  }
+  if(extraNomors.length){
+    groups=groups.concat([{grup:"Nomor Terdaftar Lainnya", nomor:extraNomors}]);
+  }
   var h="";
   groups.forEach(function(g){
     h+='<div style="margin-bottom:10px"><div class="small muted" style="font-weight:700;margin-bottom:4px">'+esc(g.grup)+'</div>';
     h+='<div style="display:flex;flex-wrap:wrap;gap:8px">';
     g.nomor.forEach(function(n){
+      var checkedAttr=editMap[n.toLowerCase()]?' checked':"";
       h+='<label class="pill" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line)">'
-        +'<input type="checkbox" class="wali-nomor-cb" value="'+esc(n)+'" onchange="hitungTotalBiayaWali()"> '+esc(n)+'</label>';
+        +'<input type="checkbox" class="wali-nomor-cb" value="'+esc(n)+'"'+checkedAttr+' onchange="hitungTotalBiayaWali()"> '+esc(n)+'</label>';
     });
     h+='</div></div>';
   });
@@ -2933,15 +3015,34 @@ function prosesSimpanPendaftaranWali(){
   if(!nomorTerpilih.length){ showAlert("Perhatian","Pilih minimal 1 nomor lomba."); return; }
   var atlet=(globalMasterAtletList && globalMasterAtletList[0])||null;
   var namaAtletKey=(atlet && atlet.panggilan)||(currentUserSession && currentUserSession.atletKey)||"";
+  var isEdit=($("waliPdfIsEditMode")&&$("waliPdfIsEditMode").value==="1");
+  var fnBackend=isEdit?"ubahPendaftaranLombaWali":"simpanPendaftaranLombaWali";
   var paket={namaEvent:evName, namaAtlet:namaAtletKey, nomorDiikuti:nomorTerpilih};
-  showLoading(true,"Menyimpan pendaftaran lomba…");
-  panggilBackend("simpanPendaftaranLombaWali", [getToken(), paket]).then(function(res){
+  showLoading(true, isEdit?"Menyimpan perubahan pendaftaran…":"Menyimpan pendaftaran lomba…");
+  panggilBackend(fnBackend, [getToken(), paket]).then(function(res){
     showLoading(false);
     if(tanganiResError(res)) return;
+    waliPendingEditNomors=null;
     tutupModal("modalDaftarLombaWali");
-    toast(res.success||"Pendaftaran berhasil disimpan.");
+    toast(res.success||(isEdit?"Perubahan pendaftaran berhasil disimpan.":"Pendaftaran berhasil disimpan."));
     bukaModalRekapA3Data();
   }, gagalServer);
+}
+function prosesBatalPendaftaranWali(namaEvent){
+  if(!isWali()||!namaEvent) return;
+  showConfirm("Batalkan Pendaftaran?", 'Yakin batalkan pendaftaran "'+namaEvent+'"? Data pendaftaran pada event ini akan dihapus.', "Ya, Batalkan").then(function(ya){
+    if(!ya) return;
+    var atlet=(globalMasterAtletList && globalMasterAtletList[0])||null;
+    var namaAtletKey=(atlet && atlet.panggilan)||(currentUserSession && currentUserSession.atletKey)||"";
+    panggilServer("batalPendaftaranLombaWali", [getToken(), {namaEvent:namaEvent, namaAtlet:namaAtletKey}], {
+      pesan:"Membatalkan pendaftaran…", autoRetry:false, onSukses:function(res){
+        showLoading(false);
+        if(tanganiResError(res)) return;
+        toast(res.success||"Pendaftaran berhasil dibatalkan.");
+        bukaModalRekapA3Data();
+      }
+    });
+  });
 }
 function hapusPendaftaranLombaByIndex(idx){
   var item=globalDataA3List[idx]; if(!item) return;
@@ -2971,8 +3072,14 @@ function renderRingkasanSemuaEvent(dataList){
   var h='<div class="grid2">';
   Object.keys(mapEvent).forEach(function(evName){
     var obj=mapEvent[evName];
-    var btnEdit=isPelatih()?'<button class="btn sm" onclick="event.stopPropagation();bukaModalEditEventA3(\''+esc(evName).replace(/'/g,"\\'")+'\','+obj.biayaPerNomor+')">✏️ Edit</button>':"";
-    h+='<div class="card" style="cursor:pointer;margin-bottom:0" onclick="pilihEventDariRingkasan(\''+esc(evName).replace(/'/g,"\\'")+'\')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>'+esc(evName)+'</b>'+btnEdit+'</div><p class="small muted" style="margin-top:6px">'+obj.atletMap.size+' Atlet Terdaftar · '+obj.totalNomor+' Nomor Lomba</p><p class="mono" style="margin-top:6px;font-weight:800;color:var(--green)">'+formatRupiah(obj.totalBiaya)+'</p><span class="small" style="color:var(--accent);font-weight:700">Buka Matriks →</span></div>';
+    var evEsc=esc(evName).replace(/'/g,"\\'");
+    var btnAksi="";
+    if(isPelatih()){
+      btnAksi='<button class="btn sm" onclick="event.stopPropagation();bukaModalEditEventA3(\''+evEsc+'\','+obj.biayaPerNomor+')">✏️ Edit</button>';
+    } else if(isWali()){
+      btnAksi='<div style="display:flex;gap:6px"><button class="btn sm" onclick="event.stopPropagation();bukaModalUbahLombaWali(\''+evEsc+'\')">✏️ Ubah</button><button class="btn sm danger" onclick="event.stopPropagation();prosesBatalPendaftaranWali(\''+evEsc+'\')">✕ Batal</button></div>';
+    }
+    h+='<div class="card" style="cursor:pointer;margin-bottom:0" onclick="pilihEventDariRingkasan(\''+evEsc+'\')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>'+esc(evName)+'</b>'+btnAksi+'</div><p class="small muted" style="margin-top:6px">'+obj.atletMap.size+' Atlet Terdaftar · '+obj.totalNomor+' Nomor Lomba</p><p class="mono" style="margin-top:6px;font-weight:800;color:var(--green)">'+formatRupiah(obj.totalBiaya)+'</p><span class="small" style="color:var(--accent);font-weight:700">Buka Matriks →</span></div>';
   });
   h+='</div>';
   container.innerHTML=h;
@@ -2990,7 +3097,7 @@ function parseNomorMatriks(nomorStr){
   else if(/BU|KUPU/.test(rest)) gaya="BU";
   else if(/IM|GANTI/.test(rest)) gaya="IM";
   var jenis="BIASA", sub=jarak;
-  if(rest.indexOf("PAPAN")===0){ jenis="PAPAN"; sub="PAPAN"; }
+  if(rest.indexOf("PAPAN")===0){ jenis="PAPAN"; sub="PAPAN "+jarak; }
   else if(rest.indexOf("FIN")===0){ jenis="FIN"; sub="FIN "+jarak; }
   return {jarak:jarak, gaya:gaya, jenis:jenis, sub:sub};
 }
@@ -2999,7 +3106,7 @@ function gayaGroupDariKode(gaya){
 }
 function strukturkanHeaderMatriksA3(dataList){
   var gayaUrutan=["BEBAS","KUPU","PUNGGUNG","DADA","GANTI"];
-  var subUrutan=["PAPAN","FIN 25M","FIN 50M","FIN 100M","25M","50M","100M","200M","400M","800M","1500M"];
+  var subUrutan=["PAPAN 25M","PAPAN 50M","PAPAN 100M","FIN 25M","FIN 50M","FIN 100M","25M","50M","100M","200M","400M","800M","1500M"];
   var perGaya={};
   dataList.forEach(function(item){
     var noms=Array.isArray(item.nomorDiikuti)?item.nomorDiikuti:String(item.nomorDiikuti||"").split(",");
@@ -3039,7 +3146,13 @@ function renderTabelMatriksA3(dataList){
         h+='<td style="text-align:center">'+(ada?'<span style="color:var(--green);font-weight:800">✓</span>':"")+'</td>';
       }); });
       h+='<td>'+(item.totalNomor||0)+'</td><td class="mono">'+formatRupiah(item.totalBiaya||0)+'</td><td><span class="pill '+(item.statusBayar==="Lunas"?"ok":"wait")+'">'+esc(item.statusBayar||"-")+'</span></td>';
-      h+='<td style="white-space:nowrap">'+(isPelatih()?'<button class="btn sm" onclick="bukaModalEditPendaftaranAtlet(\''+esc(item.namaAtlet).replace(/'/g,"\\'")+'\')">Edit</button> <button class="btn sm danger" onclick="hapusPendaftaranLombaByIndex('+idx+')">Hapus</button>':"")+'</td></tr>';
+      var aksiTd="";
+      if(isPelatih()){
+        aksiTd='<button class="btn sm" onclick="bukaModalEditPendaftaranAtlet(\''+esc(item.namaAtlet).replace(/'/g,"\\'")+'\',\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Edit</button> <button class="btn sm danger" onclick="hapusPendaftaranLombaByIndex('+idx+')">Hapus</button>';
+      } else if(isWali()){
+        aksiTd='<button class="btn sm" onclick="bukaModalUbahLombaWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Ubah</button> <button class="btn sm danger" onclick="prosesBatalPendaftaranWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Batal</button>';
+      }
+      h+='<td style="white-space:nowrap">'+aksiTd+'</td></tr>';
     });
     h+='</tbody></table></div>';
   } else {
@@ -3050,7 +3163,8 @@ function renderTabelMatriksA3(dataList){
       h+='<p class="small muted">'+esc(item.paPi||"")+' · Lahir '+esc(item.tglLahir||"-")+' · '+esc(item.namaEvent||"")+'</p>';
       h+='<div style="margin:8px 0">'+noms.map(function(n){ return '<span class="pill info" style="margin:0 4px 4px 0">'+esc(n.trim())+'</span>'; }).join("")+'</div>';
       h+='<p class="small"><b>'+(item.totalNomor||0)+' nomor</b> · <span class="mono">'+formatRupiah(item.totalBiaya||0)+'</span>'+(isPelatih()?' · HP: '+esc(item.noHpWali||"-"):"")+'</p>';
-      if(isPelatih()) h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="bukaModalEditPendaftaranAtlet(\''+esc(item.namaAtlet).replace(/'/g,"\\'")+'\')">Edit Nomor</button><button class="btn sm danger" onclick="hapusPendaftaranLombaByIndex('+idx+')">Hapus</button></div>';
+      if(isPelatih()) h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="bukaModalEditPendaftaranAtlet(\''+esc(item.namaAtlet).replace(/'/g,"\\'")+'\',\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Edit Nomor</button><button class="btn sm danger" onclick="hapusPendaftaranLombaByIndex('+idx+')">Hapus</button></div>';
+      else if(isWali()) h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="bukaModalUbahLombaWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Ubah Nomor</button><button class="btn sm danger" onclick="prosesBatalPendaftaranWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Batal</button></div>';
       h+='</div>';
     });
     h+='</div>';

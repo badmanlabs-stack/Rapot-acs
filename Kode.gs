@@ -59,9 +59,13 @@ function normalisasiNama(s) {
 function standarkanNomorLomba(str) {
   if (!str) return "";
   var clean = String(str).toUpperCase().replace(/\s+/g, ' ').trim();
-  var jarakMatch = clean.match(/(25|50|100|200|400|800|1500)/);
+  var jarakMatch = clean.match(/(1500|800|400|200|100|50|25)/);
   if (!jarakMatch) return clean;
   var jarak = jarakMatch[1] + "m";
+
+  var qualifier = "";
+  if (/\bPAPAN\b/.test(clean)) qualifier = "Papan";
+  else if (/\bFINS?\b/.test(clean)) qualifier = "Fin";
 
   var gaya = "FR";
   if (clean.indexOf("BR") !== -1 || clean.indexOf("DADA") !== -1) gaya = "BR";
@@ -69,7 +73,7 @@ function standarkanNomorLomba(str) {
   else if (clean.indexOf("BU") !== -1 || clean.indexOf("KUPU") !== -1) gaya = "BU";
   else if (clean.indexOf("IM") !== -1 || clean.indexOf("GANTI") !== -1) gaya = "IM";
 
-  return jarak + " " + gaya;
+  return qualifier ? (jarak + " " + qualifier + " " + gaya) : (jarak + " " + gaya);
 }
 
 // Normalisasi format waktu ke baku "m:ss.cc".
@@ -2078,6 +2082,315 @@ function simpanPendaftaranLombaWali(token, paket) {
   });
 }
 
+// ====================================================
+// PENDAFTARAN LOMBA MANDIRI WALI & KOREKSI PELATIH — TAHAP 2 (v13.7.0)
+// ====================================================
+
+function ubahPendaftaranLombaWali(token, paket) {
+  var sesi;
+  try {
+    sesi = butuhPeran(token, ["wali"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  if (!paket) return { error: "Data pendaftaran tidak valid." };
+
+  var profil = cariProfilAtletByKey_(sesi.atletKey);
+  if (!profil) {
+    return { error: "Profil atlet untuk akun wali ini tidak ditemukan." };
+  }
+
+  var kunciSesi = normalisasiNama(sesi.atletKey);
+  var kunciPanggilan = normalisasiNama(profil.panggilan);
+  var kunciLengkap = normalisasiNama(profil.lengkap);
+
+  function cocokMilikWali_(namaInput) {
+    var n = normalisasiNama(namaInput);
+    if (!n) return false;
+    return n === kunciSesi || n === kunciPanggilan || n === kunciLengkap;
+  }
+
+  if (paket.namaAtlet && !cocokMilikWali_(paket.namaAtlet)) {
+    return { error: "AKSES_DITOLAK: Wali hanya boleh mengubah pendaftaran atlet milik akunnya sendiri." };
+  }
+  if (paket.namaLengkap && !cocokMilikWali_(paket.namaLengkap)) {
+    return { error: "AKSES_DITOLAK: Wali hanya boleh mengubah pendaftaran atlet milik akunnya sendiri." };
+  }
+
+  var targetEvent = String(paket.namaEvent || "").trim();
+  if (!targetEvent) return { error: "Event lomba wajib dipilih." };
+
+  var rawNomorArr = Array.isArray(paket.nomorDiikuti) ? paket.nomorDiikuti : [paket.nomorDiikuti];
+  var inputNomorArr = [];
+  rawNomorArr.forEach(function(n) {
+    var clean = String(n || "").trim();
+    if (!clean) return;
+    var dup = inputNomorArr.some(function(ex) { return ex.toLowerCase() === clean.toLowerCase(); });
+    if (!dup) inputNomorArr.push(clean);
+  });
+  if (inputNomorArr.length === 0) {
+    return { error: "Pilih minimal 1 nomor lomba." };
+  }
+
+  return denganLock(function() {
+    try {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var tz = ss.getSpreadsheetTimeZone();
+
+      var canonicalEvent = "";
+      var biayaSatuan = null;
+
+      var sheetEv = ss.getSheetByName("EVENT_LOMBA");
+      if (sheetEv) {
+        var dataEv = sheetEv.getDataRange().getDisplayValues();
+        if (dataEv.length > 1) {
+          var hEv = dataEv[0];
+          var idxNamaEv = getColumnIndex(hEv, ["NAMA_EVENT"]);
+          var idxBiayaEv = getColumnIndex(hEv, ["BIAYA_PER_NOMOR"]);
+          if (idxNamaEv === -1) idxNamaEv = 0;
+          if (idxBiayaEv === -1) idxBiayaEv = 4;
+          for (var e = 1; e < dataEv.length; e++) {
+            var evName = String(dataEv[e][idxNamaEv] || "").replace(/^'/, "").trim();
+            if (evName && evName.toLowerCase() === targetEvent.toLowerCase()) {
+              canonicalEvent = evName;
+              var bEv = parseInt(String(dataEv[e][idxBiayaEv] || "").replace(/[^0-9]/g, ""), 10);
+              if (!isNaN(bEv)) biayaSatuan = bEv;
+              break;
+            }
+          }
+        }
+      }
+
+      var sheet = ss.getSheetByName("PENDAFTARAN_LOMBA");
+      if (!sheet) return { error: "Pendaftaran untuk event " + targetEvent + " tidak ditemukan." };
+
+      var data = sheet.getDataRange().getDisplayValues();
+      if (!canonicalEvent) {
+        for (var p = 1; p < data.length; p++) {
+          var evNameP = String(data[p][0] || "").replace(/^'/, "").trim();
+          if (evNameP && evNameP.toLowerCase() === targetEvent.toLowerCase()) {
+            canonicalEvent = evNameP;
+            var bP = parseInt(String(data[p][6] || "").replace(/[^0-9]/g, ""), 10);
+            if (!isNaN(bP)) biayaSatuan = bP;
+            break;
+          }
+        }
+      }
+      if (!canonicalEvent) {
+        return { error: "Event lomba tidak ditemukan. Pilih event yang tersedia." };
+      }
+
+      var existingRowIdx = -1;
+      for (var i = 1; i < data.length; i++) {
+        var ev = String(data[i][0] || "").replace(/^'/, "").trim();
+        var nm = normalisasiNama(String(data[i][1] || "").replace(/^'/, ""));
+        if (ev.toLowerCase() === canonicalEvent.toLowerCase() && (nm === kunciLengkap || nm === kunciPanggilan || nm === kunciSesi)) {
+          existingRowIdx = i + 1;
+          if (biayaSatuan === null || isNaN(biayaSatuan)) {
+            var bRow = parseInt(String(data[i][6] || "").replace(/[^0-9]/g, ""), 10);
+            if (!isNaN(bRow)) biayaSatuan = bRow;
+          }
+          break;
+        }
+      }
+      if (existingRowIdx === -1) {
+        return { error: "Pendaftaran untuk event " + canonicalEvent + " tidak ditemukan." };
+      }
+      if (biayaSatuan === null || isNaN(biayaSatuan)) biayaSatuan = 50000;
+
+      var nomorStrFinal = inputNomorArr.join(", ");
+      var hitungTotalNomor = inputNomorArr.length;
+      var totalBiayaFinal = hitungTotalNomor * biayaSatuan;
+      var tglInputStr = Utilities.formatDate(new Date(), tz, "dd/MM/yyyy");
+
+      sheet.getRange(existingRowIdx, 5, 1, 4).setValues([[
+        "'" + nomorStrFinal,
+        hitungTotalNomor,
+        biayaSatuan,
+        totalBiayaFinal
+      ]]);
+      sheet.getRange(existingRowIdx, 11).setValue("'" + tglInputStr);
+
+      return {
+        success: "Pendaftaran " + profil.lengkap + " pada " + canonicalEvent + " berhasil diubah (" + hitungTotalNomor + " nomor).",
+        eventNameSaved: canonicalEvent,
+        totalNomor: hitungTotalNomor,
+        biayaPerNomor: biayaSatuan,
+        totalBiaya: totalBiayaFinal
+      };
+    } catch (err) {
+      return { error: err.toString() };
+    }
+  });
+}
+
+function batalPendaftaranLombaWali(token, paket) {
+  var sesi;
+  try {
+    sesi = butuhPeran(token, ["wali"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  if (!paket) return { error: "Data pembatalan tidak valid." };
+
+  var profil = cariProfilAtletByKey_(sesi.atletKey);
+  if (!profil) {
+    return { error: "Profil atlet untuk akun wali ini tidak ditemukan." };
+  }
+
+  var kunciSesi = normalisasiNama(sesi.atletKey);
+  var kunciPanggilan = normalisasiNama(profil.panggilan);
+  var kunciLengkap = normalisasiNama(profil.lengkap);
+
+  function cocokMilikWali_(namaInput) {
+    var n = normalisasiNama(namaInput);
+    if (!n) return false;
+    return n === kunciSesi || n === kunciPanggilan || n === kunciLengkap;
+  }
+
+  if (paket.namaAtlet && !cocokMilikWali_(paket.namaAtlet)) {
+    return { error: "AKSES_DITOLAK: Wali hanya boleh membatalkan pendaftaran atlet milik akunnya sendiri." };
+  }
+  if (paket.namaLengkap && !cocokMilikWali_(paket.namaLengkap)) {
+    return { error: "AKSES_DITOLAK: Wali hanya boleh membatalkan pendaftaran atlet milik akunnya sendiri." };
+  }
+
+  var targetEvent = String(paket.namaEvent || "").trim();
+  if (!targetEvent) return { error: "Event lomba wajib dipilih." };
+
+  return denganLock(function() {
+    try {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName("PENDAFTARAN_LOMBA");
+      if (!sheet) return { error: "Pendaftaran untuk event " + targetEvent + " tidak ditemukan." };
+
+      var data = sheet.getDataRange().getDisplayValues();
+      var deletedCount = 0;
+
+      for (var i = data.length - 1; i >= 1; i--) {
+        var ev = String(data[i][0] || "").replace(/^'/, "").trim();
+        var nm = normalisasiNama(String(data[i][1] || "").replace(/^'/, ""));
+        if (ev.toLowerCase() === targetEvent.toLowerCase() && (nm === kunciLengkap || nm === kunciPanggilan || nm === kunciSesi)) {
+          sheet.deleteRow(i + 1);
+          deletedCount++;
+        }
+      }
+
+      if (deletedCount === 0) {
+        return { error: "Pendaftaran untuk event " + targetEvent + " tidak ditemukan." };
+      }
+
+      return {
+        success: "Pendaftaran " + profil.lengkap + " pada " + targetEvent + " berhasil dibatalkan.",
+        deletedCount: deletedCount
+      };
+    } catch (err) {
+      return { error: err.toString() };
+    }
+  });
+}
+
+function ubahPendaftaranLombaPelatih(token, paket) {
+  try {
+    butuhPeran(token, ["pelatih"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  if (!paket) return { error: "Data koreksi tidak valid." };
+
+  var targetEvent = String(paket.namaEvent || "").trim();
+  if (!targetEvent) return { error: "Nama event wajib diisi." };
+
+  var rawKeyAtlet = String(paket.oldNamaAtlet || paket.namaAtlet || paket.namaLengkap || "").trim();
+  if (!rawKeyAtlet) return { error: "Nama atlet wajib diisi." };
+
+  var rawNomorArr = Array.isArray(paket.nomorDiikuti) ? paket.nomorDiikuti : [paket.nomorDiikuti];
+  var inputNomorArr = [];
+  rawNomorArr.forEach(function(n) {
+    var clean = String(n || "").trim();
+    if (!clean) return;
+    var dup = inputNomorArr.some(function(ex) { return ex.toLowerCase() === clean.toLowerCase(); });
+    if (!dup) inputNomorArr.push(clean);
+  });
+  if (inputNomorArr.length === 0) {
+    return { error: "Pilih minimal 1 nomor lomba." };
+  }
+
+  var kandidatNama = {};
+  function tambahKandidat_(s) {
+    var n = normalisasiNama(s);
+    if (n) kandidatNama[n] = true;
+  }
+  tambahKandidat_(paket.oldNamaAtlet);
+  tambahKandidat_(paket.namaAtlet);
+  tambahKandidat_(paket.namaLengkap);
+  var profilCek = cariProfilAtletByKey_(rawKeyAtlet);
+  if (profilCek) {
+    tambahKandidat_(profilCek.panggilan);
+    tambahKandidat_(profilCek.lengkap);
+  }
+
+  return denganLock(function() {
+    try {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName("PENDAFTARAN_LOMBA");
+      if (!sheet) return { error: "Sheet PENDAFTARAN_LOMBA tidak ditemukan." };
+
+      var data = sheet.getDataRange().getDisplayValues();
+      var existingRowIdx = -1;
+      for (var i = 1; i < data.length; i++) {
+        var ev = String(data[i][0] || "").replace(/^'/, "").trim();
+        var nm = normalisasiNama(String(data[i][1] || "").replace(/^'/, ""));
+        if (ev.toLowerCase() === targetEvent.toLowerCase() && kandidatNama[nm]) {
+          existingRowIdx = i + 1;
+          break;
+        }
+      }
+      if (existingRowIdx === -1) {
+        return { error: "Data pendaftaran atlet tidak ditemukan pada event " + targetEvent + "." };
+      }
+
+      var rowLama = data[existingRowIdx - 1];
+      var existingEvent = String(rowLama[0] || "").replace(/^'/, "").trim();
+      var existingNamaAtlet = String(rowLama[1] || "").replace(/^'/, "").trim();
+
+      var biayaSatuan = (paket.biayaPerNomor !== undefined && paket.biayaPerNomor !== null && paket.biayaPerNomor !== "")
+        ? parseInt(paket.biayaPerNomor, 10)
+        : parseInt(String(rowLama[6] || "").replace(/[^0-9]/g, ""), 10);
+      if (isNaN(biayaSatuan) || biayaSatuan < 0) {
+        biayaSatuan = parseInt(String(rowLama[6] || "").replace(/[^0-9]/g, ""), 10) || 0;
+      }
+
+      var nomorStrFinal = inputNomorArr.join(", ");
+      var hitungTotalNomor = inputNomorArr.length;
+      var totalBiayaFinal = hitungTotalNomor * biayaSatuan;
+      var statusBayarFinal = paket.statusBayar ? String(paket.statusBayar).trim() : (String(rowLama[8] || "").replace(/^'/, "").trim() || "Belum Lunas");
+      var noHpFinal = (paket.noHpWali !== undefined && paket.noHpWali !== null)
+        ? String(paket.noHpWali).trim()
+        : String(rowLama[9] || "").replace(/^'/, "").trim();
+
+      sheet.getRange(existingRowIdx, 5, 1, 6).setValues([[
+        "'" + nomorStrFinal,
+        hitungTotalNomor,
+        biayaSatuan,
+        totalBiayaFinal,
+        "'" + statusBayarFinal,
+        "'" + noHpFinal
+      ]]);
+
+      return {
+        success: "Pendaftaran " + existingNamaAtlet + " berhasil diperbarui (" + hitungTotalNomor + " nomor).",
+        eventNameSaved: existingEvent,
+        biayaSaved: biayaSatuan,
+        totalNomor: hitungTotalNomor,
+        totalBiaya: totalBiayaFinal
+      };
+    } catch (err) {
+      return { error: err.toString() };
+    }
+  });
+}
+
 function simpanPendaftaranLomba(token, paket) {
   var sesi;
   try {
@@ -4003,6 +4316,7 @@ function cekKesiapanV12() {
 // ====================================================
 var FUNGSI_DIIZINKAN = {
   ambilKunciWaktuAda: ambilKunciWaktuAda,
+  batalPendaftaranLombaWali: batalPendaftaranLombaWali,
   editEventA3Header: editEventA3Header,
   getAthleteData: getAthleteData,
   getDaftarEventBukuAcara: getDaftarEventBukuAcara,
@@ -4053,6 +4367,8 @@ var FUNGSI_DIIZINKAN = {
   simpanWaktuLatihanMasal: simpanWaktuLatihanMasal,
   submitKonfirmasiSppWali: submitKonfirmasiSppWali,
   tambahEventLomba: tambahEventLomba,
+  ubahPendaftaranLombaPelatih: ubahPendaftaranLombaPelatih,
+  ubahPendaftaranLombaWali: ubahPendaftaranLombaWali,
   ubahPassword: ubahPassword
 };
 
