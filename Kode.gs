@@ -771,6 +771,182 @@ function getNamaAtletList(token, paksaSegar) {
   }
 }
 
+// ====================================================
+// DASHBOARD WALI: STATISTIK KLUB & DAFTAR TERKUNCI (v13.7.1)
+// ====================================================
+
+function hitungKUServer_(tglLahirVal) {
+  if (!tglLahirVal) return "KU IV";
+  var d = null;
+  if (tglLahirVal instanceof Date) {
+    d = tglLahirVal;
+  } else {
+    var str = String(tglLahirVal).trim();
+    var iso = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    var dmy = str.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+    if (iso) d = new Date(+iso[1], +iso[2] - 1, +iso[3]);
+    else if (dmy) d = new Date(+dmy[3], +dmy[2] - 1, +dmy[1]);
+  }
+  if (!d || isNaN(d.getTime())) return "KU IV";
+  var now = new Date();
+  var umur = now.getFullYear() - d.getFullYear();
+  var md = now.getMonth() - d.getMonth();
+  if (md < 0 || (md === 0 && now.getDate() < d.getDate())) umur--;
+  if (umur < 0 || umur > 120) return "KU IV";
+  if (umur >= 19) return "KU Senior";
+  if (umur >= 16) return "KU I";
+  if (umur >= 14) return "KU II";
+  if (umur >= 12) return "KU III";
+  if (umur >= 10) return "KU IV";
+  return "KU V";
+}
+
+function getStatistikKlubWali(token) {
+  try {
+    butuhPeran(token, ["pelatih", "wali"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  try {
+    var cache = CacheService.getScriptCache();
+    var cacheKey = "STAT_KLUB_WALI_V1";
+    try {
+      var cached = cache.get(cacheKey);
+      if (cached) return JSON.parse(cached);
+    } catch (eCache) {}
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetProfil = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
+    var sheetWaktu = ss.getSheetByName("LOG_WAKTU") || ss.getSheetByName("DATABASE_ACS");
+
+    if (!sheetProfil) return { totalAtlet: 0, atletBerPb: 0, totalPb: 0 };
+    var dataProfil = sheetProfil.getDataRange().getValues();
+    if (dataProfil.length < 2) return { totalAtlet: 0, atletBerPb: 0, totalPb: 0 };
+
+    var headersP = dataProfil[0];
+    var idxPanggilan = getColumnIndex(headersP, ["NAMA_PANGGILAN", "PANGGILAN", "KEY"]);
+    var idxLengkap = getColumnIndex(headersP, ["NAMA_LENGKAP", "NAMA LENGKAP", "NAMA SISWA", "NAMA"]);
+    if (idxPanggilan === -1) idxPanggilan = 0;
+    if (idxLengkap === -1) idxLengkap = 1;
+
+    var totalAtlet = 0;
+    var lookupExact = {};
+    var pbMapPerAtlet = [];
+
+    for (var i = 1; i < dataProfil.length; i++) {
+      var row = dataProfil[i];
+      var panggilan = String(row[idxPanggilan] || "").trim().toUpperCase();
+      if (!panggilan) continue;
+      var lengkap = String(row[idxLengkap] || "").trim();
+      var idx = pbMapPerAtlet.length;
+      pbMapPerAtlet.push({});
+      totalAtlet++;
+      var keyP = normalisasiNama(panggilan);
+      var keyL = normalisasiNama(lengkap);
+      lookupExact[keyP] = idx;
+      if (keyL !== "") lookupExact[keyL] = idx;
+    }
+
+    if (sheetWaktu) {
+      var dataWaktu = sheetWaktu.getDataRange().getDisplayValues();
+      if (dataWaktu.length > 1) {
+        var headersW = dataWaktu[0];
+        var idxWNama = getColumnIndex(headersW, ["NAMA_ATLET", "NAMA", "NAMA PANGGILAN", "ATLET"]);
+        var idxWNomor = getColumnIndex(headersW, ["NOMOR_LOMBA", "NOMOR", "NOMOR LOMBA", "EVENT"]);
+        var idxWWaktu = getColumnIndex(headersW, ["WAKTU", "CATATAN_WAKTU", "HASIL"]);
+        if (idxWNama === -1) idxWNama = 0;
+        if (idxWNomor === -1) idxWNomor = 1;
+        if (idxWWaktu === -1) idxWWaktu = 3;
+
+        for (var j = 1; j < dataWaktu.length; j++) {
+          var rowW = dataWaktu[j];
+          var rawNama = normalisasiNama(rowW[idxWNama]);
+          var rawNomor = String(rowW[idxWNomor] || "").trim();
+          var rawWaktu = String(rowW[idxWWaktu] || "").trim();
+          if (rawNama !== "" && rawNomor !== "" && rawWaktu !== "") {
+            var dtk = parseKeDetik(rawWaktu);
+            if (dtk > 0 && lookupExact.hasOwnProperty(rawNama)) {
+              var nomorKey = standarkanNomorLomba(rawNomor);
+              var targetIdx = lookupExact[rawNama];
+              pbMapPerAtlet[targetIdx][nomorKey] = true;
+            }
+          }
+        }
+      }
+    }
+
+    var atletBerPb = 0;
+    var totalPb = 0;
+    for (var k = 0; k < pbMapPerAtlet.length; k++) {
+      var countPb = Object.keys(pbMapPerAtlet[k]).length;
+      if (countPb > 0) atletBerPb++;
+      totalPb += countPb;
+    }
+
+    var hasil = {
+      totalAtlet: totalAtlet,
+      atletBerPb: atletBerPb,
+      totalPb: totalPb
+    };
+    try { cache.put(cacheKey, JSON.stringify(hasil), 300); } catch (ePut2) {}
+    return hasil;
+  } catch (err) {
+    return { error: err.toString() };
+  }
+}
+
+function getDaftarAtletWali(token) {
+  var sesi;
+  try {
+    sesi = butuhPeran(token, ["pelatih", "wali"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetProfil = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
+    if (!sheetProfil) return [];
+
+    var dataProfil = sheetProfil.getDataRange().getValues();
+    if (dataProfil.length < 2) return [];
+
+    var headersP = dataProfil[0];
+    var idxPanggilan = getColumnIndex(headersP, ["NAMA_PANGGILAN", "PANGGILAN", "KEY"]);
+    var idxLengkap = getColumnIndex(headersP, ["NAMA_LENGKAP", "NAMA LENGKAP", "NAMA SISWA", "NAMA"]);
+    var idxTglLahir = getColumnIndex(headersP, ["TGL_LAHIR", "TANGGAL_LAHIR", "LAHIR", "TANGGAL LAHIR"]);
+    if (idxPanggilan === -1) idxPanggilan = 0;
+    if (idxLengkap === -1) idxLengkap = 1;
+    if (idxTglLahir === -1) idxTglLahir = 3;
+
+    var kunciSesi = normalisasiNama(sesi.atletKey);
+    var anakSendiriList = [];
+    var lainnyaList = [];
+
+    for (var i = 1; i < dataProfil.length; i++) {
+      var row = dataProfil[i];
+      var panggilan = String(row[idxPanggilan] || "").trim().toUpperCase();
+      if (!panggilan) continue;
+      var lengkap = String(row[idxLengkap] || "").trim();
+      var isAnakSendiri = (sesi.role === "pelatih")
+        ? true
+        : (normalisasiNama(panggilan) === kunciSesi || (lengkap !== "" && normalisasiNama(lengkap) === kunciSesi));
+
+      var item = {
+        panggilan: panggilan,
+        lengkap: lengkap || panggilan,
+        ku: hitungKUServer_(row[idxTglLahir]),
+        isAnakSendiri: isAnakSendiri
+      };
+      if (isAnakSendiri) anakSendiriList.push(item);
+      else lainnyaList.push(item);
+    }
+
+    return anakSendiriList.concat(lainnyaList);
+  } catch (err) {
+    return { error: err.toString() };
+  }
+}
+
 // Peta foto atlet untuk pelatih: {PANGGILAN: "data:image/..."}.
 // Dipisah dari getNamaAtletList agar foto base64 (besar) tidak masuk
 // cache 100KB dan tidak memperlambat daftar atlet. Wali tidak perlu
@@ -917,6 +1093,17 @@ function getAthleteData(token, namaPanggilan) {
     sesi = butuhPeran(token, ["pelatih", "wali"]);
   } catch (e) {
     return { error: e.message };
+  }
+  if (sesi.role === "wali") {
+    var profilWali = cariProfilAtletByKey_(sesi.atletKey);
+    var kunciSesi = normalisasiNama(sesi.atletKey);
+    var kunciP = profilWali ? normalisasiNama(profilWali.panggilan) : "";
+    var kunciL = profilWali ? normalisasiNama(profilWali.lengkap) : "";
+    var keyReq = normalisasiNama(namaPanggilan);
+    var cocokMilikWali = keyReq && (keyReq === kunciSesi || (kunciP && keyReq === kunciP) || (kunciL && keyReq === kunciL));
+    if (!cocokMilikWali) {
+      return { error: "AKSES_DITOLAK" };
+    }
   }
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -4319,6 +4506,7 @@ var FUNGSI_DIIZINKAN = {
   batalPendaftaranLombaWali: batalPendaftaranLombaWali,
   editEventA3Header: editEventA3Header,
   getAthleteData: getAthleteData,
+  getDaftarAtletWali: getDaftarAtletWali,
   getDaftarEventBukuAcara: getDaftarEventBukuAcara,
   getDaftarEventLomba: getDaftarEventLomba,
   getDaftarEventLombaDetail: getDaftarEventLombaDetail,
@@ -4336,6 +4524,7 @@ var FUNGSI_DIIZINKAN = {
   getRekapMatriksSppAdmin: getRekapMatriksSppAdmin,
   getRekapPendaftaranLomba: getRekapPendaftaranLomba,
   getRekapPresensiAnalisis: getRekapPresensiAnalisis,
+  getStatistikKlubWali: getStatistikKlubWali,
   getStatistikPresensiAtlet: getStatistikPresensiAtlet,
   getStatusTriggerPengingatSpp: getStatusTriggerPengingatSpp,
   hapusAtlet: hapusAtlet,
