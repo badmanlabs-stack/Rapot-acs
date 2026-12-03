@@ -20,8 +20,9 @@
 //        ADMIN_USERNAME       = username pelatih/admin
 //        ADMIN_PASSWORD_HASH  = hex SHA-256 dari langkah 1
 //        FONNTE_TOKEN         = token WA (bila memakai Fonnte)
-//   3. Akun wali dibuat lewat simpanRegistrasiAtletBaru atau
-//      ditambah manual di sheet USER_ACCOUNT dengan kolom
+//   3. Akun wali dibuat lewat simpanRegistrasiAtletBaru (pelatih),
+//      lewat daftarAtletBaruWali (wali daftar sendiri, STATUS MENUNGGU),
+//      atau ditambah manual di sheet USER_ACCOUNT dengan kolom
 //      PASSWORD_HASH berisi hex SHA-256 (bukan password asli).
 //   4. Jangan pernah menulis token/password asli di dalam kode,
 //      komentar, maupun contoh di file ini.
@@ -514,6 +515,10 @@ function prosesLogin(username, password) {
       var roleWali = String(data[i][idxRole] || "wali").trim().toLowerCase() || "wali";
       var atletKey = String(data[i][idxAtlet] || userTersimpan).trim();
       var harusGanti = String(data[i][idxGanti] || "").trim().toUpperCase() === "YA";
+      // Pendaftar baru yang belum disetujui pelatih tidak boleh login.
+      if (bacaStatusAtlet_(atletKey) === "MENUNGGU") {
+        return { error: "Pendaftaran " + atletKey + " masih menunggu persetujuan pelatih." };
+      }
       var tokenWali = buatTokenSesi();
       var sesiWali = { role: roleWali, username: userTersimpan, atletKey: atletKey };
       CacheService.getScriptCache().put("SESS_" + tokenWali, JSON.stringify(sesiWali), 21600);
@@ -688,6 +693,7 @@ function getNamaAtletList(token, paksaSegar) {
     if (idxTglLahir === -1) idxTglLahir = 3;
     if (idxFoto === -1) idxFoto = 6;
     if (idxNoHp === -1) idxNoHp = 7;
+    var idxStatus = idxStatusProfil_(headersP);
 
     var listAtlet = [];
     var lookupExact = {};
@@ -698,6 +704,8 @@ function getNamaAtletList(token, paksaSegar) {
       var panggilan = String(row[idxPanggilan] || "").trim().toUpperCase();
       var lengkap = String(row[idxLengkap] || "").trim();
       var gender = String(row[idxGender] || "").trim();
+      // Pendaftar baru yang belum disetujui pelatih tidak muncul di mana pun.
+      if (isPendaftarMenunggu_(row, idxStatus)) continue;
 
       var rawTgl = row[idxTglLahir];
       var tglStr = (rawTgl instanceof Date) ? Utilities.formatDate(rawTgl, tz, "dd/MM/yyyy") : formatTanggalStr(rawTgl);
@@ -801,6 +809,51 @@ function hitungKUServer_(tglLahirVal) {
   return "KU V";
 }
 
+// Internal: indeks kolom STATUS di header PROFIL_ATLET (-1 bila belum ada).
+// STATUS menandai persetujuan pendaftaran atlet baru: "MENUNGGU" (wali daftar
+// sendiri, belum disetujui pelatih), "AKTIF", atau kosong (= aktif, data lama).
+function idxStatusProfil_(headersP) {
+  return getColumnIndex(headersP, ["STATUS", "STATUS_PERSETUJUAN"]);
+}
+
+// Internal: TRUE bila baris PROFIL_ATLET berstatus MENUNGGU (pendaftar baru
+// yang belum disetujui pelatih). STATUS kosong = atlet aktif (data lama).
+function isPendaftarMenunggu_(row, idxStatus) {
+  if (idxStatus === -1 || idxStatus === undefined || idxStatus === null) return false;
+  return String(row[idxStatus] || "").trim().toUpperCase() === "MENUNGGU";
+}
+
+// Internal: baca STATUS PROFIL_ATLET untuk satu atlet ("MENUNGGU" / "AKTIF"
+// / ""). Dipakai prosesLogin untuk menolak login pendaftar yang belum
+// disetujui pelatih.
+function bacaStatusAtlet_(atletKey) {
+  try {
+    var kunci = normalisasiNama(atletKey);
+    if (!kunci) return "";
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
+    if (!sheet) return "";
+    var data = sheet.getDataRange().getValues();
+    if (data.length < 2) return "";
+    var idxP = getColumnIndex(data[0], ["NAMA_PANGGILAN", "PANGGILAN", "KEY"]);
+    if (idxP === -1) idxP = 0;
+    var idxS = idxStatusProfil_(data[0]);
+    if (idxS === -1) return "";
+    for (var i = 1; i < data.length; i++) {
+      if (normalisasiNama(data[i][idxP]) === kunci) {
+        return String(data[i][idxS] || "").trim().toUpperCase();
+      }
+    }
+  } catch (e) {}
+  return "";
+}
+
+// Internal: hapus cache statistik klub (dipakai setelah daftar/setujui/tolak
+// pendaftar supaya angka dashboard tidak basi 300 detik).
+function hapusCacheStatistikKlub_() {
+  try { CacheService.getScriptCache().remove("STAT_KLUB_WALI_V1"); } catch (e) {}
+}
+
 function getStatistikKlubWali(token) {
   try {
     butuhPeran(token, ["pelatih", "wali"]);
@@ -828,6 +881,7 @@ function getStatistikKlubWali(token) {
     var idxLengkap = getColumnIndex(headersP, ["NAMA_LENGKAP", "NAMA LENGKAP", "NAMA SISWA", "NAMA"]);
     if (idxPanggilan === -1) idxPanggilan = 0;
     if (idxLengkap === -1) idxLengkap = 1;
+    var idxStatus = idxStatusProfil_(headersP);
 
     var totalAtlet = 0;
     var lookupExact = {};
@@ -837,6 +891,7 @@ function getStatistikKlubWali(token) {
       var row = dataProfil[i];
       var panggilan = String(row[idxPanggilan] || "").trim().toUpperCase();
       if (!panggilan) continue;
+      if (isPendaftarMenunggu_(row, idxStatus)) continue;
       var lengkap = String(row[idxLengkap] || "").trim();
       var idx = pbMapPerAtlet.length;
       pbMapPerAtlet.push({});
@@ -919,6 +974,7 @@ function getDaftarAtletWali(token) {
     if (idxTglLahir === -1) idxTglLahir = 3;
     var idxFoto = getColumnIndex(headersP, ["FOTO_BASE64", "FOTO", "AVATAR"]);
     if (idxFoto === -1) idxFoto = 6;
+    var idxStatus = idxStatusProfil_(headersP);
 
     var kunciSesi = normalisasiNama(sesi.atletKey);
     var anakSendiriList = [];
@@ -928,6 +984,7 @@ function getDaftarAtletWali(token) {
       var row = dataProfil[i];
       var panggilan = String(row[idxPanggilan] || "").trim().toUpperCase();
       if (!panggilan) continue;
+      if (isPendaftarMenunggu_(row, idxStatus)) continue;
       var lengkap = String(row[idxLengkap] || "").trim();
       var isAnakSendiri = (sesi.role === "pelatih")
         ? true
@@ -987,8 +1044,10 @@ function getFotoAtletMap(token) {
     var idxFoto = getColumnIndex(headersP, ["FOTO_BASE64", "FOTO", "AVATAR"]);
     if (idxPanggilan === -1) idxPanggilan = 0;
     if (idxFoto === -1) idxFoto = 6;
+    var idxStatus = idxStatusProfil_(headersP);
     var peta = {};
     for (var i = 1; i < dataProfil.length; i++) {
+      if (isPendaftarMenunggu_(dataProfil[i], idxStatus)) continue;
       var panggilan = String(dataProfil[i][idxPanggilan] || "").trim().toUpperCase();
       var foto = String(dataProfil[i][idxFoto] || "").trim();
       if (panggilan && foto) peta[panggilan] = normalisasiUrlFoto(foto);
@@ -3069,9 +3128,11 @@ function getRekapPresensiAnalisis(token, bulan) {
     var sheetProfil = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
     if (sheetProfil) {
       var pData = sheetProfil.getDataRange().getDisplayValues();
+      var idxStatusP = getColumnIndex(pData[0], ["STATUS", "STATUS_PERSETUJUAN"]);
       for (var p = 1; p < pData.length; p++) {
         var nm = String(pData[p][0] || "").trim().toUpperCase();
         if (!nm) continue;
+        if (idxStatusP !== -1 && String(pData[p][idxStatusP] || "").trim().toUpperCase() === "MENUNGGU") continue;
         var kunci = normalisasiNama(nm);
         if (!agregasi[kunci]) {
           agregasi[kunci] = { namaAtlet: nm, totalSesi: 0, hadir: 0, izin: 0, alpha: 0, persen: 0, kategori: "Perlu Perhatian" };
@@ -3483,10 +3544,12 @@ function getRekapMatriksSppAdmin(token, tahun) {
     var indeks = {};
     if (sheetProfil) {
       var pData = sheetProfil.getDataRange().getDisplayValues();
+      var idxStatusP = getColumnIndex(pData[0], ["STATUS", "STATUS_PERSETUJUAN"]);
       for (var p = 1; p < pData.length; p++) {
         var panggilan = String(pData[p][0] || "").trim().toUpperCase();
         var lengkap = String(pData[p][1] || "").trim();
         if (!panggilan) continue;
+        if (idxStatusP !== -1 && String(pData[p][idxStatusP] || "").trim().toUpperCase() === "MENUNGGU") continue;
         var matriks = {};
         for (var m = 0; m < 12; m++) matriks[namaBulan[m]] = "-";
         var baris = { namaPanggilan: panggilan, namaLengkap: lengkap || panggilan, matriks: matriks, totalLunas: 0 };
@@ -3690,9 +3753,11 @@ function bacaDaftarAtletPengingat_() {
   if (idxPanggilan === -1) idxPanggilan = 0;
   if (idxLengkap === -1) idxLengkap = 1;
   if (idxHp === -1) idxHp = 7;
+  var idxStatus = idxStatusProfil_(headers);
   for (var i = 1; i < data.length; i++) {
     var panggilan = String(data[i][idxPanggilan] || "").trim().toUpperCase();
     if (!panggilan) continue;
+    if (isPendaftarMenunggu_(data[i], idxStatus)) continue;
     var noHp = (idxHp !== -1 && idxHp < data[i].length) ? String(data[i][idxHp] || "").replace(/'/g, "").trim() : "";
     daftar.push({
       namaPanggilan: panggilan,
@@ -4296,6 +4361,257 @@ function simpanRegistrasiAtletBaru(token, paket) {
   });
 }
 
+// ============================================================
+// PENDAFTARAN ATLET BARU MANDIRI (wali daftar sendiri) — v13.8.0
+// ============================================================
+
+// Publik (tanpa token): pendaftaran atlet baru oleh wali sendiri.
+// Username = nama panggilan (uppercase); password dipilih wali saat daftar;
+// hanya hash SHA-256 yang disimpan (pola yang sama seperti prosesLogin).
+// Atlet masuk dengan STATUS "MENUNGGU" dan TIDAK BISA login sampai pelatih
+// menyetujui (lihat prosesLogin). NISN TIDAK diisi di sini — pelatih yang
+// mengisi belakangan lewat Ubah Biodata. Semua field wajib kecuali NISN.
+function daftarAtletBaruWali(paket) {
+  return denganLock(function() {
+    try {
+      var namaPanggilan = String(paket.namaPanggilan || "").trim();
+      var namaLengkap = String(paket.namaLengkap || "").trim();
+      var gender = String(paket.gender || "").trim();
+      var tglLahir = String(paket.tglLahir || "").trim();
+      var nik = String(paket.nik || "").replace(/[^0-9]/g, "");
+      var noHp = String(paket.noHp || "").trim();
+      var fotoBase64 = String(paket.fotoBase64 || "").trim();
+      var password = String(paket.password || "");
+      if (!namaPanggilan || !namaLengkap || !gender || !tglLahir || !nik || !noHp || !fotoBase64 || !password) {
+        return { error: "Semua kolom wajib diisi, termasuk foto atlet dan password." };
+      }
+      var gUp = gender.toUpperCase();
+      if (gUp !== "LAKI-LAKI" && gUp !== "PEREMPUAN") return { error: "Jenis kelamin tidak valid." };
+      if (nik.length !== 16) return { error: "NIK harus 16 digit angka." };
+      if (password.length < 6) return { error: "Password minimal 6 karakter." };
+      if (fotoBase64.length > 300000) return { error: "Ukuran foto terlalu besar (maksimal ~200 KB). Pilih foto lain." };
+      var keyNama = namaPanggilan.toUpperCase();
+      var keyNorm = normalisasiNama(namaPanggilan);
+      if (!keyNorm) return { error: "Nama panggilan wajib diisi." };
+
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
+      if (!sheet) {
+        sheet = ss.insertSheet("PROFIL_ATLET");
+        sheet.appendRow(["NAMA_PANGGILAN", "NAMA_LENGKAP", "GENDER", "TGL_LAHIR", "NISN", "NIK", "FOTO_BASE64", "NOMOR HP", "STATUS", "TGL_DAFTAR"]);
+      }
+      // Tambah header STATUS + TGL_DAFTAR (kolom I, J) bila belum ada.
+      var headers0 = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var idxStatus0 = getColumnIndex(headers0, ["STATUS", "STATUS_PERSETUJUAN"]);
+      var idxDaftar0 = getColumnIndex(headers0, ["TGL_DAFTAR", "TANGGAL_DAFTAR"]);
+      if (idxStatus0 === -1) {
+        sheet.getRange(1, sheet.getLastColumn() + 1).setValue("STATUS");
+        idxStatus0 = sheet.getLastColumn() - 1;
+      }
+      if (idxDaftar0 === -1) {
+        sheet.getRange(1, sheet.getLastColumn() + 1).setValue("TGL_DAFTAR");
+        idxDaftar0 = sheet.getLastColumn() - 1;
+      }
+      // Cek duplikat SEBELUM menulis apa pun (PROFIL_ATLET + USER_ACCOUNT).
+      var data = sheet.getDataRange().getDisplayValues();
+      for (var i = 1; i < data.length; i++) {
+        if (normalisasiNama(data[i][0]) === keyNorm) {
+          return { error: "Nama panggilan " + keyNama + " sudah terdaftar." };
+        }
+      }
+      var userSheet = getUserAccountSheet();
+      var uData = userSheet.getDataRange().getDisplayValues();
+      var uHeaders = uData[0] || [];
+      var idxUser = getColumnIndex(uHeaders, ["USERNAME"]);
+      if (idxUser === -1) idxUser = 0;
+      for (var u = 1; u < uData.length; u++) {
+        if (String(uData[u][idxUser] || "").trim().toUpperCase() === keyNama) {
+          return { error: "Nama panggilan " + keyNama + " sudah terdaftar." };
+        }
+      }
+
+      var tglDaftar = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd");
+      var rowContent = [
+        "'" + keyNama,
+        "'" + namaLengkap,
+        "'" + gender,
+        "'" + tglLahir,
+        "",
+        "'" + nik,
+        fotoBase64,
+        "'" + noHp.replace(/'/g, "").trim()
+      ];
+      while (rowContent.length < idxStatus0) rowContent.push("");
+      rowContent[idxStatus0] = "MENUNGGU";
+      while (rowContent.length < idxDaftar0) rowContent.push("");
+      rowContent[idxDaftar0] = tglDaftar;
+      sheet.appendRow(rowContent);
+      // Buat akun wali: simpan HANYA hash password (pola login).
+      // JANGAN pernah menulis password asli di log, Sheet, atau hasil fungsi.
+      userSheet.appendRow([keyNama, hitungHashSha256(password), "wali", keyNama, "TIDAK"]);
+
+      hapusCacheDaftarAtlet(keyNama);
+      hapusCacheStatistikKlub_();
+      return { success: "Pendaftaran terkirim — menunggu persetujuan pelatih.", username: keyNama };
+    } catch (err) {
+      return { error: err.toString() };
+    }
+  });
+}
+
+// Pelatih only: daftar pendaftar baru (STATUS "MENUNGGU") beserta foto.
+// Dipakai kartu "Pendaftar Baru" di dashboard pelatih.
+function getPendaftarBaru(token) {
+  var sesi;
+  try {
+    sesi = butuhPeran(token, ["pelatih"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
+    if (!sheet) return [];
+    var data = sheet.getDataRange().getValues();
+    if (data.length < 2) return [];
+    var h = data[0];
+    var idxP = getColumnIndex(h, ["NAMA_PANGGILAN", "PANGGILAN", "KEY"]);
+    var idxL = getColumnIndex(h, ["NAMA_LENGKAP", "NAMA LENGKAP", "NAMA SISWA", "NAMA"]);
+    var idxG = getColumnIndex(h, ["GENDER", "JENIS_KELAMIN", "JK"]);
+    var idxT = getColumnIndex(h, ["TGL_LAHIR", "TANGGAL_LAHIR", "LAHIR", "TANGGAL LAHIR"]);
+    var idxNk = getColumnIndex(h, ["NIK"]);
+    var idxFt = getColumnIndex(h, ["FOTO_BASE64", "FOTO", "AVATAR"]);
+    var idxHp = getColumnIndex(h, ["NOMOR HP", "NOMOR_HP", "NO_HP", "NO HP", "NO_WA", "HP_WALI"]);
+    var idxS = idxStatusProfil_(h);
+    var idxD = getColumnIndex(h, ["TGL_DAFTAR", "TANGGAL_DAFTAR"]);
+    if (idxP === -1) idxP = 0;
+    if (idxL === -1) idxL = 1;
+    if (idxG === -1) idxG = 2;
+    if (idxT === -1) idxT = 3;
+    if (idxNk === -1) idxNk = 5;
+    if (idxFt === -1) idxFt = 6;
+    if (idxHp === -1) idxHp = 7;
+    var tz = ss.getSpreadsheetTimeZone();
+    var hasil = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (idxS === -1 || String(row[idxS] || "").trim().toUpperCase() !== "MENUNGGU") continue;
+      var panggilan = String(row[idxP] || "").trim().toUpperCase();
+      if (!panggilan) continue;
+      var rawTgl = row[idxT];
+      var tglStr = (rawTgl instanceof Date) ? Utilities.formatDate(rawTgl, tz, "dd/MM/yyyy") : formatTanggalStr(rawTgl);
+      hasil.push({
+        panggilan: panggilan,
+        lengkap: String(row[idxL] || panggilan).trim(),
+        gender: String(row[idxG] || "-").trim(),
+        tglLahir: tglStr,
+        ku: hitungKUServer_(row[idxT]),
+        nik: (idxNk !== -1 && row[idxNk] !== undefined && row[idxNk] !== "") ? String(row[idxNk]).replace(/'/g, "").trim() : "-",
+        noHp: (idxHp !== -1 && row[idxHp]) ? String(row[idxHp]).replace(/'/g, "").trim() : "",
+        foto: (idxFt !== -1 && row[idxFt]) ? normalisasiUrlFoto(String(row[idxFt]).trim()) : "",
+        tglDaftar: (idxD !== -1 && row[idxD]) ? formatTanggalStr(row[idxD]) : ""
+      });
+    }
+    return hasil;
+  } catch (err) {
+    return { error: err.toString() };
+  }
+}
+
+// Pelatih only: setujui pendaftar baru (STATUS MENUNGGU -> AKTIF).
+// Setelah ini wali sudah bisa login dengan password yang ia daftarkan.
+function setujuiPendaftarBaru(token, keyNama) {
+  var sesi;
+  try {
+    sesi = butuhPeran(token, ["pelatih"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  return denganLock(function() {
+    try {
+      var kunci = normalisasiNama(keyNama);
+      if (!kunci) return { error: "Nama panggilan wajib diisi." };
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
+      if (!sheet) return { error: "Data atlet tidak ditemukan." };
+      var data = sheet.getDataRange().getValues();
+      if (data.length < 2) return { error: "Data atlet tidak ditemukan." };
+      var idxP = getColumnIndex(data[0], ["NAMA_PANGGILAN", "PANGGILAN", "KEY"]);
+      if (idxP === -1) idxP = 0;
+      var idxS = idxStatusProfil_(data[0]);
+      if (idxS === -1) return { error: "Kolom STATUS belum ada." };
+      for (var i = 1; i < data.length; i++) {
+        if (normalisasiNama(data[i][idxP]) === kunci) {
+          if (String(data[i][idxS] || "").trim().toUpperCase() !== "MENUNGGU") {
+            return { error: "Atlet ini bukan pendaftar baru." };
+          }
+          sheet.getRange(i + 1, idxS + 1).setValue("AKTIF");
+          var nama = String(data[i][idxP] || "").trim().toUpperCase();
+          hapusCacheDaftarAtlet(nama);
+          hapusCacheStatistikKlub_();
+          return { success: "Pendaftar " + nama + " disetujui — wali sudah bisa login.", username: nama };
+        }
+      }
+      return { error: "Pendaftar tidak ditemukan." };
+    } catch (err) {
+      return { error: err.toString() };
+    }
+  });
+}
+
+// Pelatih only: tolak pendaftar baru — HAPUS baris PROFIL_ATLET + baris
+// USER_ACCOUNT-nya, supaya nama panggilan bisa dipakai daftar ulang.
+function tolakPendaftarBaru(token, keyNama) {
+  var sesi;
+  try {
+    sesi = butuhPeran(token, ["pelatih"]);
+  } catch (e) {
+    return { error: e.message };
+  }
+  return denganLock(function() {
+    try {
+      var kunci = normalisasiNama(keyNama);
+      if (!kunci) return { error: "Nama panggilan wajib diisi." };
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName("PROFIL_ATLET") || ss.getSheetByName("PROFIL");
+      if (!sheet) return { error: "Data atlet tidak ditemukan." };
+      var data = sheet.getDataRange().getValues();
+      if (data.length < 2) return { error: "Data atlet tidak ditemukan." };
+      var idxP = getColumnIndex(data[0], ["NAMA_PANGGILAN", "PANGGILAN", "KEY"]);
+      if (idxP === -1) idxP = 0;
+      var idxS = idxStatusProfil_(data[0]);
+      var rowIdx = -1;
+      var nama = "";
+      for (var i = 1; i < data.length; i++) {
+        if (normalisasiNama(data[i][idxP]) === kunci) {
+          if (idxS !== -1 && String(data[i][idxS] || "").trim().toUpperCase() !== "MENUNGGU") {
+            return { error: "Atlet ini bukan pendaftar baru." };
+          }
+          rowIdx = i + 1;
+          nama = String(data[i][idxP] || "").trim().toUpperCase();
+          break;
+        }
+      }
+      if (rowIdx === -1) return { error: "Pendaftar tidak ditemukan." };
+      sheet.deleteRow(rowIdx);
+      var userSheet = getUserAccountSheet();
+      var uData = userSheet.getDataRange().getDisplayValues();
+      var idxUser = getColumnIndex(uData[0] || [], ["USERNAME"]);
+      if (idxUser === -1) idxUser = 0;
+      for (var u = uData.length - 1; u >= 1; u--) {
+        if (String(uData[u][idxUser] || "").trim().toUpperCase() === nama) {
+          userSheet.deleteRow(u + 1);
+        }
+      }
+      hapusCacheDaftarAtlet(nama);
+      hapusCacheStatistikKlub_();
+      return { success: "Pendaftar " + nama + " ditolak dan datanya dihapus." };
+    } catch (err) {
+      return { error: err.toString() };
+    }
+  });
+}
+
 // Internal: hapus semua baris di `sheet` yang nilai kolom
 // `idxKolom`-nya cocok PERSIS (setelah normalisasi) dengan `kunci`
 // atau `kunciLengkap`. Dihapus dari baris paling bawah ke atas
@@ -4507,6 +4823,7 @@ function cekKesiapanV12() {
 var FUNGSI_DIIZINKAN = {
   ambilKunciWaktuAda: ambilKunciWaktuAda,
   batalPendaftaranLombaWali: batalPendaftaranLombaWali,
+  daftarAtletBaruWali: daftarAtletBaruWali,
   editEventA3Header: editEventA3Header,
   getAthleteData: getAthleteData,
   getDaftarAtletWali: getDaftarAtletWali,
@@ -4522,6 +4839,7 @@ var FUNGSI_DIIZINKAN = {
   getJadwalBukuAcara: getJadwalBukuAcara,
   getLogPengingatSpp: getLogPengingatSpp,
   getNamaAtletList: getNamaAtletList,
+  getPendaftarBaru: getPendaftarBaru,
   getPendaftaranLombaWali: getPendaftaranLombaWali,
   getPengaturanPengingatSpp: getPengaturanPengingatSpp,
   getRekapMatriksSppAdmin: getRekapMatriksSppAdmin,
@@ -4547,6 +4865,7 @@ var FUNGSI_DIIZINKAN = {
   prosesLogin: prosesLogin,
   prosesVerifikasiSppCoach: prosesVerifikasiSppCoach,
   resetPasswordWali: resetPasswordWali,
+  setujuiPendaftarBaru: setujuiPendaftarBaru,
   simpanAnalisisBukuAcara: simpanAnalisisBukuAcara,
   simpanCatatanKarakter: simpanCatatanKarakter,
   simpanPendaftaranLomba: simpanPendaftaranLomba,
@@ -4559,6 +4878,7 @@ var FUNGSI_DIIZINKAN = {
   simpanWaktuLatihanMasal: simpanWaktuLatihanMasal,
   submitKonfirmasiSppWali: submitKonfirmasiSppWali,
   tambahEventLomba: tambahEventLomba,
+  tolakPendaftarBaru: tolakPendaftarBaru,
   ubahPendaftaranLombaPelatih: ubahPendaftaranLombaPelatih,
   ubahPendaftaranLombaWali: ubahPendaftaranLombaWali,
   ubahPassword: ubahPassword

@@ -423,7 +423,8 @@ input[type=file]{font-size:13px}
     <div class="field"><label class="lbl" for="loginUsername">Username</label><input id="loginUsername" class="input" autocomplete="username" placeholder="cth: CoachACS atau nama panggilan"></div>
     <div class="field"><label class="lbl" for="loginPassword">Password</label><input id="loginPassword" type="password" class="input" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')prosesAuthentikasi()"></div>
     <button class="btn primary" style="width:100%;padding:12px" onclick="prosesAuthentikasi()">Masuk</button>
-    <p class="small muted" style="margin-top:14px;text-align:center">Lupa password? Minta reset ke pelatih.</p>
+    <p class="small muted" style="margin-top:14px;text-align:center">Belum punya akun? <a href="#" onclick="bukaModalDaftarAtletWali();return false;">Daftar atlet baru</a></p>
+    <p class="small muted" style="margin-top:6px;text-align:center">Lupa password? Minta reset ke pelatih.</p>
   </div>
 </div>
 
@@ -447,7 +448,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.7.3-pwa · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.8.0-daftar-atlet · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -485,6 +486,11 @@ input[type=file]{font-size:13px}
         <div class="stat"><div class="lbl">Atlet Ber-PB</div><div class="val" id="statAtletPb">—</div><div class="note">punya catatan waktu</div></div>
         <div class="stat"><div class="lbl">Total PB Tercatat</div><div class="val" id="statTotalPb">—</div><div class="note">semua nomor &amp; gaya</div></div>
         <div class="stat"><div class="lbl">Event Terdekat</div><div class="val" style="font-size:16px;line-height:1.3;padding-top:4px" id="txtNamaEventTerdekat">—</div><div class="note"><button class="btn sm ghost hanya-pelatih" onclick="editEventTerdekat()">Ubah</button></div></div>
+      </div>
+      <div class="card hanya-pelatih" id="cardPendaftarBaru" hidden>
+        <h3>🔔 Pendaftar Baru <span id="txtJumlahPendaftar"></span></h3>
+        <div class="sub">Wali yang mendaftar sendiri — setujui supaya bisa login, atau tolak bila bukan atlet klub.</div>
+        <div id="daftarPendaftarBaru"></div>
       </div>
       <div class="card">
         <h3>Menu Cepat</h3>
@@ -1049,6 +1055,28 @@ input[type=file]{font-size:13px}
     <div class="m-actions"><button class="btn" onclick="tutupModal('registrasiModal')">Batal</button><button class="btn primary" onclick="prosesRegistrasiAtlet()">Daftarkan Atlet</button></div>
   </div>
 </div>
+<div class="modal-back hidden" id="daftarAtletWaliModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Daftar Atlet Baru</h3><button class="x-btn" onclick="tutupModal('daftarAtletWaliModal')">✕</button></div>
+    <p class="m-sub">Isi data atlet — pendaftaran menunggu persetujuan pelatih. Setelah disetujui, kamu bisa login dengan username = nama panggilan atlet.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl">Nama Panggilan *</label><input id="dafPanggilan" class="input" placeholder="cth: BAGUS"></div>
+      <div class="field"><label class="lbl">Jenis Kelamin</label><select id="dafGender" class="input"><option>Laki-laki</option><option>Perempuan</option></select></div>
+    </div>
+    <div class="field"><label class="lbl">Nama Lengkap *</label><input id="dafNama" class="input"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl">Tgl Lahir *</label><input type="date" id="dafTgl" class="input"></div>
+      <div class="field"><label class="lbl">NIK *</label><input id="dafNik" class="input" inputmode="numeric" placeholder="16 digit"></div>
+    </div>
+    <div class="field"><label class="lbl">No. HP Wali *</label><input id="dafHp" class="input" placeholder="0812..."></div>
+    <div class="field"><label class="lbl">Foto Atlet *</label><input type="file" id="dafFoto" accept="image/*" class="input"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl">Password *</label><input id="dafPassword" type="password" class="input" placeholder="min. 6 karakter"></div>
+      <div class="field"><label class="lbl">Ulangi Password *</label><input id="dafPassword2" type="password" class="input"></div>
+    </div>
+    <div class="m-actions"><button class="btn" onclick="tutupModal('daftarAtletWaliModal')">Batal</button><button class="btn primary" onclick="prosesDaftarAtletWali()">Kirim Pendaftaran</button></div>
+  </div>
+</div>
 <script>
 /* qrcode-generator 1.4.4 (MIT, kazuhikoarase) — dibundel inline supaya QR absen jalan tanpa internet tambahan.
    Sumber: https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js */
@@ -1409,7 +1437,7 @@ function muatAwalSistem(isExplicitBack, paksaSegar){
     if(isWali()){
       muatDataKlubUntukWali();
     } else {
-      renderDashboardStats(); renderAtletGrid();
+      renderDashboardStats(); renderAtletGrid(); muatPendaftarBaru();
     }
     renderHallOfFameTercepat(); renderHofMini();
     muatFotoAtlet();
@@ -3965,6 +3993,81 @@ function prosesRegistrasiAtlet(){
     showLoading(true,"Mengompresi foto…");
     kompresGambarBase64(fileInput.files[0],600,600,0.7,function(b64){ paket.fotoBase64=b64||""; kirim(); });
   } else kirim();
+}
+
+/* ---------- PENDAFTARAN ATLET BARU OLEH WALI (publik, tanpa login) ---------- */
+function bukaModalDaftarAtletWali(){
+  ["dafPanggilan","dafNama","dafTgl","dafNik","dafHp","dafPassword","dafPassword2"].forEach(function(id){ $(id).value=""; });
+  $("dafFoto").value="";
+  bukaModal("daftarAtletWaliModal");
+}
+function prosesDaftarAtletWali(){
+  var panggilan=$("dafPanggilan").value.toUpperCase().trim();
+  var nama=$("dafNama").value.trim();
+  var tgl=$("dafTgl").value;
+  var nik=$("dafNik").value.replace(/[^0-9]/g,"");
+  var hp=$("dafHp").value.trim();
+  var pass=$("dafPassword").value, pass2=$("dafPassword2").value;
+  if(!panggilan||!nama||!tgl||!nik||!hp||!pass||!pass2){ showAlert("Perhatian","Semua kolom wajib diisi, termasuk foto atlet dan password."); return; }
+  if(nik.length!==16){ showAlert("Perhatian","NIK harus 16 digit angka."); return; }
+  if(pass.length<6){ showAlert("Perhatian","Password minimal 6 karakter."); return; }
+  if(pass!==pass2){ showAlert("Perhatian","Konfirmasi password tidak sama."); return; }
+  var fileInput=$("dafFoto");
+  if(!fileInput||fileInput.files.length===0){ showAlert("Perhatian","Foto atlet wajib di-upload."); return; }
+  var paket={namaPanggilan:panggilan, namaLengkap:nama, tglLahir:formatKeIndo(tgl), gender:$("dafGender").value, nik:nik, noHp:hp, fotoBase64:"", password:pass};
+  function kirim(){
+    showLoading(true,"Mengirim pendaftaran…");
+    panggilBackend("daftarAtletBaruWali", [paket]).then(function(res){
+      showLoading(false);
+      if(tanganiResError(res)) return;
+      tutupModal("daftarAtletWaliModal");
+      showAlert("Pendaftaran Terkirim","Pendaftaran "+panggilan+" sudah terkirim dan menunggu persetujuan pelatih.\n\nUsername kamu: "+(res.username||panggilan)+"\nLogin bisa dipakai setelah pelatih menyetujui.").then(function(){
+        $("loginUsername").value=res.username||panggilan;
+      });
+    }, gagalServer);
+  }
+  showLoading(true,"Mengompresi foto…");
+  kompresGambarBase64(fileInput.files[0],600,600,0.7,function(b64){
+    if(!b64){ showLoading(false); showAlert("Perhatian","Foto gagal dibaca. Coba foto lain."); return; }
+    paket.fotoBase64=b64; kirim();
+  });
+}
+
+/* ---------- PENDAFTAR BARU (dashboard pelatih) ---------- */
+function muatPendaftarBaru(){
+  if(!isPelatih()) return;
+  panggilBackend("getPendaftarBaru", [getToken()]).then(function(res){
+    var card=$("cardPendaftarBaru"); if(!card) return;
+    var box=$("daftarPendaftarBaru"); if(!box) return;
+    if(!Array.isArray(res)||res.length===0){ card.hidden=true; box.innerHTML=""; $("txtJumlahPendaftar").textContent=""; return; }
+    card.hidden=false;
+    $("txtJumlahPendaftar").textContent="("+res.length+")";
+    box.innerHTML=res.map(function(p){
+      var namaAman=String(p.panggilan||"").replace(/'/g,"");
+      return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)">'+avatarFotoHtml(p.foto,p.panggilan)+'<div style="flex:1;min-width:0"><b>'+esc(p.panggilan)+'</b> · '+esc(p.lengkap)+' · '+esc(p.ku)+'<br><span class="small muted">'+esc(p.gender)+' · Lahir '+esc(p.tglLahir)+' · HP '+esc(p.noHp||"-")+' · NIK '+esc(p.nik||"-")+' · Daftar '+esc(p.tglDaftar||"-")+'</span></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="btn sm primary" onclick="setujuiPendaftar(\''+namaAman+'\')">Setujui</button><button class="btn sm" onclick="tolakPendaftar(\''+namaAman+'\')">Tolak</button></div></div>';
+    }).join("");
+  }, function(){});
+}
+function setujuiPendaftar(nama){
+  showLoading(true,"Menyetujui pendaftar…");
+  panggilBackend("setujuiPendaftarBaru", [getToken(), nama]).then(function(res){
+    showLoading(false);
+    if(tanganiResError(res)) return;
+    toast(res.success||"Pendaftar disetujui.");
+    muatPendaftarBaru(); muatAwalSistem(true,true);
+  }, gagalServer);
+}
+function tolakPendaftar(nama){
+  showConfirm("Tolak Pendaftar","Tolak pendaftaran "+nama+"? Data pendaftar dan akun walinya akan dihapus, dan nama panggilan bisa dipakai daftar ulang.","Ya, Tolak").then(function(ya){
+    if(!ya) return;
+    showLoading(true,"Menolak pendaftar…");
+    panggilBackend("tolakPendaftarBaru", [getToken(), nama]).then(function(res){
+      showLoading(false);
+      if(tanganiResError(res)) return;
+      toast(res.success||"Pendaftar ditolak.");
+      muatPendaftarBaru(); muatAwalSistem(true,true);
+    }, gagalServer);
+  });
 }
 
 /* ---------- PENGATURAN (UBAH PASSWORD) ---------- */
