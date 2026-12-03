@@ -441,7 +441,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.7.1-dashboard-wali · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.7.2-foto-wali · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1531,7 +1531,7 @@ function renderAtletGrid(){
           '<span class="pill info">'+kuLabel+'</span>'+
           '<span class="btn sm primary">Buka Rapot →</span></div>';
       } else {
-        hw+='<div class="athlete-row" style="opacity:.78;cursor:not-allowed" onclick="tampilkanPesanAtletTerkunci()">'+avatarHtml(a.lengkap)+
+        hw+='<div class="athlete-row" style="opacity:.78;cursor:not-allowed" onclick="tampilkanPesanAtletTerkunci()">'+avatarFotoHtml(a.foto,a.lengkap)+
           '<div style="flex:1;min-width:0"><b>'+esc(a.lengkap||"-")+'</b><br><span class="small muted">Panggilan: '+esc(a.panggilan||"-")+'</span></div>'+
           '<span class="pill info">'+kuLabel+'</span>'+
           '<span class="pill" style="background:var(--line);color:var(--muted)">🔒 Terkunci</span></div>';

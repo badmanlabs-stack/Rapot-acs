@@ -917,6 +917,8 @@ function getDaftarAtletWali(token) {
     if (idxPanggilan === -1) idxPanggilan = 0;
     if (idxLengkap === -1) idxLengkap = 1;
     if (idxTglLahir === -1) idxTglLahir = 3;
+    var idxFoto = getColumnIndex(headersP, ["FOTO_BASE64", "FOTO", "AVATAR"]);
+    if (idxFoto === -1) idxFoto = 6;
 
     var kunciSesi = normalisasiNama(sesi.atletKey);
     var anakSendiriList = [];
@@ -935,6 +937,7 @@ function getDaftarAtletWali(token) {
         panggilan: panggilan,
         lengkap: lengkap || panggilan,
         ku: hitungKUServer_(row[idxTglLahir]),
+        foto: normalisasiUrlFoto(String(row[idxFoto] || "").trim()),
         isAnakSendiri: isAnakSendiri
       };
       if (isAnakSendiri) anakSendiriList.push(item);
