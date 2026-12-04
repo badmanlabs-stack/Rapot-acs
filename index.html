@@ -448,7 +448,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.8.0-daftar-atlet · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.8.1-perbaikan-daftar · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1074,7 +1074,7 @@ input[type=file]{font-size:13px}
       <div class="field"><label class="lbl">Password *</label><input id="dafPassword" type="password" class="input" placeholder="min. 6 karakter"></div>
       <div class="field"><label class="lbl">Ulangi Password *</label><input id="dafPassword2" type="password" class="input"></div>
     </div>
-    <div class="m-actions"><button class="btn" onclick="tutupModal('daftarAtletWaliModal')">Batal</button><button class="btn primary" onclick="prosesDaftarAtletWali()">Kirim Pendaftaran</button></div>
+    <div class="m-actions"><button class="btn" onclick="tutupModal('daftarAtletWaliModal')">Batal</button><button class="btn primary" id="btnKirimPendaftaran" onclick="prosesDaftarAtletWali()">Kirim Pendaftaran</button></div>
   </div>
 </div>
 <script>
@@ -2045,7 +2045,9 @@ function renderProfilPresensiSpp(res, allowFallback){
   var sppEl=$("sppHistoriList");
   if(sppEl){
     var hist=s?(s.histori||s.riwayat||[]):[];
-    if(!hist||!hist.length){ sppEl.innerHTML='<p class="small muted" style="font-style:italic">-</p>'; }
+    /* v13.8.1 — atlet baru tanpa histori SPP tampil "-" saja; samakan
+       dengan muatHistoriSppAtlet(): "Belum ada histori SPP." */
+    if(!hist||!hist.length){ sppEl.innerHTML='<p class="small muted" style="font-style:italic">Belum ada histori SPP.</p>'; }
     else{
       var hh="";
       hist.slice(0,6).forEach(function(it){
@@ -2064,7 +2066,11 @@ function renderProfilPresensiSpp(res, allowFallback){
     panggilBackend("getHistoriSppSpesifikAtlet", [getToken(), currentLoadedProfil.namaPanggilan]).then(function(hist2){
       if(tanganiResError(hist2)) return;
       var arr=Array.isArray(hist2)?hist2:(hist2&&(hist2.histori||hist2.data))||[];
-      renderProfilPresensiSpp({presensi:(res&&res.presensi)?res.presensi:null, spp:{statusBulanIni:"-", histori:arr}}, false);
+      /* v13.8.1 — fallback saat getAthleteData tidak membawa SPP: kalau
+         tidak ada satu pun baris histori, bulan berjalan berarti Belum
+         Lunas (SPP dikenakan sejak bulan daftar); kalau ada histori tapi
+         status bulan ini tidak diketahui, tetap "-". */
+      renderProfilPresensiSpp({presensi:(res&&res.presensi)?res.presensi:null, spp:{statusBulanIni:(arr.length?"-":"Belum Lunas"), histori:arr}}, false);
     }, gagalServer);
   }
 }
@@ -4015,20 +4021,29 @@ function prosesDaftarAtletWali(){
   var fileInput=$("dafFoto");
   if(!fileInput||fileInput.files.length===0){ showAlert("Perhatian","Foto atlet wajib di-upload."); return; }
   var paket={namaPanggilan:panggilan, namaLengkap:nama, tglLahir:formatKeIndo(tgl), gender:$("dafGender").value, nik:nik, noHp:hp, fotoBase64:"", password:pass};
+  /* v13.8.1 — guard anti-double-submit: uji 4 Des butuh klik kedua baru
+     terkirim; klik ganda saat kompresi foto / kirim server bisa memanggil
+     daftarAtletBaruWali 2x (server sudah mencegah duplikat baris, tapi
+     tombol harus terkunci selama proses berjalan). */
+  if(window._kirimDaftarAtlet) return;
+  window._kirimDaftarAtlet=true;
+  var btnKirim=$("btnKirimPendaftaran"); if(btnKirim) btnKirim.disabled=true;
+  function bukaKunciKirim(){ window._kirimDaftarAtlet=false; var b=$("btnKirimPendaftaran"); if(b) b.disabled=false; }
   function kirim(){
     showLoading(true,"Mengirim pendaftaran…");
     panggilBackend("daftarAtletBaruWali", [paket]).then(function(res){
       showLoading(false);
+      bukaKunciKirim();
       if(tanganiResError(res)) return;
       tutupModal("daftarAtletWaliModal");
       showAlert("Pendaftaran Terkirim","Pendaftaran "+panggilan+" sudah terkirim dan menunggu persetujuan pelatih.\n\nUsername kamu: "+(res.username||panggilan)+"\nLogin bisa dipakai setelah pelatih menyetujui.").then(function(){
         $("loginUsername").value=res.username||panggilan;
       });
-    }, gagalServer);
+    }, function(err){ bukaKunciKirim(); gagalServer(err); });
   }
   showLoading(true,"Mengompresi foto…");
   kompresGambarBase64(fileInput.files[0],600,600,0.7,function(b64){
-    if(!b64){ showLoading(false); showAlert("Perhatian","Foto gagal dibaca. Coba foto lain."); return; }
+    if(!b64){ showLoading(false); bukaKunciKirim(); showAlert("Perhatian","Foto gagal dibaca. Coba foto lain."); return; }
     paket.fotoBase64=b64; kirim();
   });
 }
