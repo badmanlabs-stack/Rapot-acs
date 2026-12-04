@@ -448,7 +448,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.8.1-perbaikan-daftar · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.8.2-perbaikan-label-spp · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1520,6 +1520,11 @@ function muatRingkasanBulan(){
     box.innerHTML=h;
   }, gagalServer);
 }
+/* v13.8.2 — server memakai "BELUM ADA" sebagai penanda belum ada baris
+   SPP bulan ini (nilai ini juga dipakai logika pengingat di server, jadi
+   JANGAN diubah di backend); di tampilan wali/pelatih tampilkan sebagai
+   "Belum Lunas" karena SPP dikenakan sejak bulan daftar. */
+function statusSppTampil(v){ v=(v===undefined||v===null)?"":String(v); return (v.toUpperCase()==="BELUM ADA")?"Belum Lunas":v; }
 function renderProfilPresensiSppMini(){
   var box=$("ringkasanBulan");
   box.innerHTML='<div class="skl skl-row"></div><div class="skl skl-row"></div>';
@@ -1528,7 +1533,7 @@ function renderProfilPresensiSppMini(){
     var p=res&&res.presensi?res.presensi:null, s=res&&res.spp?res.spp:null;
     var h="";
     if(p) h+='<div class="act"><span class="ic green">✓</span><div style="flex:1"><b>Presensi</b><br><span class="muted small">'+(p.hadir||0)+' hadir dari '+(p.totalSesi||0)+' sesi · '+(p.persen||0)+'%</span></div></div>';
-    if(s) h+='<div class="act"><span class="ic blue">Rp</span><div style="flex:1"><b>SPP bulan ini</b><br><span class="muted small">'+esc(s.statusBulanIni||"-")+'</span></div></div>';
+    if(s) h+='<div class="act"><span class="ic blue">Rp</span><div style="flex:1"><b>SPP bulan ini</b><br><span class="muted small">'+esc(statusSppTampil(s.statusBulanIni)||"-")+'</span></div></div>';
     box.innerHTML=h||'<p class="empty">Belum ada data presensi / SPP.</p>';
   }, gagalServer);
 }
@@ -1963,7 +1968,7 @@ function bukaRaporAtlet(){
     +'<tr><td>Alpha</td><td class="mono"><b>'+(pr.alpha||0)+'</b></td></tr>'
     +'<tr><td>Kehadiran</td><td class="mono"><b>'+(pr.persen||0)+'%</b></td></tr>'
     +'</tbody></table></div><div><h3 class="rapor-h3">SPP — Bulan Ini</h3>'
-    +'<p>Status: <b>'+esc(sp.statusBulanIni||"BELUM ADA")+'</b></p>';
+    +'<p>Status: <b>'+esc(statusSppTampil(sp.statusBulanIni)||"Belum Lunas")+'</b></p>';
   var hist=(sp.histori||[]).slice(0,6);
   if(hist.length){
     h+='<table class="rapor-tbl"><thead><tr><th>Bulan</th><th>Nominal</th><th>Status</th></tr></thead><tbody>';
@@ -2031,7 +2036,9 @@ function renderProfilPresensiSpp(res, allowFallback){
   var listEl=$("presensiRiwayatList");
   if(listEl){
     var riw=p?(p.riwayat10||p.riwayat||[]):[];
-    if(!riw||!riw.length){ listEl.innerHTML='<p class="small muted" style="font-style:italic">-</p>'; }
+    /* v13.8.2 — riwayat presensi kosong tampil "-" saja; samakan dengan
+       muatRiwayatPresensiAtlet(): "Belum ada riwayat presensi." */
+    if(!riw||!riw.length){ listEl.innerHTML='<p class="small muted" style="font-style:italic">Belum ada riwayat presensi.</p>'; }
     else{
       var h="", pelatih=isPelatih();
       riw.forEach(function(r){
@@ -2041,7 +2048,10 @@ function renderProfilPresensiSpp(res, allowFallback){
       listEl.innerHTML=h;
     }
   }
-  isi("txtSppStatus", s?(s.statusBulanIni||s.status||null):null);
+  /* v13.8.2 — "BELUM ADA" dari server tampil sebagai "Belum Lunas" (lihat
+     statusSppTampil); fallback v13.8.1 di bawah hanya jalan kalau getAthleteData
+     tidak membawa objek spp sama sekali. */
+  isi("txtSppStatus", s?(statusSppTampil(s.statusBulanIni||s.status)||null):null);
   var sppEl=$("sppHistoriList");
   if(sppEl){
     var hist=s?(s.histori||s.riwayat||[]):[];
