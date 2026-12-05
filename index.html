@@ -448,7 +448,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.8.2-perbaikan-label-spp · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.8.3-spp-wajib-bukti-rekap-bulanan · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -619,7 +619,7 @@ input[type=file]{font-size:13px}
           <div class="field"><label class="lbl">Bulan</label><input type="month" id="sppBulan" class="input"></div>
           <div class="field"><label class="lbl">Nominal (Rp)</label><input type="number" id="sppNominal" class="input" value="250000" min="1" step="1000"></div>
           <div class="field"><label class="lbl">Catatan</label><input id="sppCatatan" class="input" placeholder="cth: Transfer BCA a.n. ..."></div>
-          <div class="field"><label class="lbl">Foto Bukti (opsional)</label><input type="file" id="sppFotoBukti" accept="image/*" class="input"></div>
+          <div class="field"><label class="lbl">Foto Bukti (wajib)</label><input type="file" id="sppFotoBukti" accept="image/*" class="input"></div>
           <button class="btn primary" onclick="kirimKonfirmasiSpp()">Kirim Konfirmasi</button>
           <div style="margin-top:16px"><h3 style="font-size:14px">Histori SPP Atlet</h3><div id="sppHistoriList" style="margin-top:8px"></div>
           <button class="btn sm" onclick="muatHistoriSppAtlet()">Muat Histori</button></div>
@@ -674,6 +674,16 @@ input[type=file]{font-size:13px}
           <button class="btn primary" onclick="muatMatriksSpp()">Tampilkan Matriks</button>
         </div>
         <div id="sppMatriksContainer" style="margin-top:12px"></div>
+      </div>
+      <div class="card hanya-pelatih">
+        <h3>Rekap Bulanan SPP</h3>
+        <div class="sub">Status SPP semua atlet untuk satu bulan — termasuk yang belum bayar — beserta bukti transfernya.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <div><label class="lbl">Bulan</label><input type="month" id="sppRekapBulan" class="input" style="width:170px"></div>
+          <button class="btn primary" onclick="muatRekapBulananSpp()">Tampilkan Rekap</button>
+        </div>
+        <div id="sppRekapBulananRingkasan" style="margin-top:12px"></div>
+        <div id="sppRekapBulananContainer" style="margin-top:12px"></div>
       </div>
     </section>
 
@@ -2445,6 +2455,7 @@ function muatDaftarIzinLatihan(){
 function siapkanViewSpp(){
   $("sppBulan").value=bulanIniYM();
   $("sppCoachBulan").value=bulanIniYM();
+  $("sppRekapBulan").value=bulanIniYM();
   $("sppMatriksTahun").value=new Date().getFullYear();
   if(isWali()){
     $("sppNamaAtlet").value=currentUserSession.atletKey||"";
@@ -2455,6 +2466,7 @@ function siapkanViewSpp(){
     $("sppNamaAtlet").readOnly=false;
     $("cardSppCoach").classList.remove("hidden");
     muatDaftarKonfirmasiSpp();
+    muatRekapBulananSpp();
     siapkanPengingatSpp();
   }
 }
@@ -2478,7 +2490,7 @@ function kirimKonfirmasiSpp(){
   if(fileInput&&fileInput.files.length>0){
     showLoading(true,"Mengompresi bukti foto…");
     kompresGambarBase64(fileInput.files[0],800,800,0.7,function(b64){ paket.fotoBukti=b64||""; kirim(); });
-  } else kirim();
+  } else { showAlert("Perhatian","Foto bukti transfer wajib diunggah."); return; }
 }
 function muatDaftarKonfirmasiSpp(){
   var bulan=$("sppCoachBulan").value||"";
@@ -2498,7 +2510,7 @@ function muatDaftarKonfirmasiSpp(){
     pending.forEach(function(r){
       var st=r.status||"-";
       var pillCls=st==="LUNAS"?"ok":st==="DITOLAK"?"danger":"wait";
-      h+='<div class="act"><div style="flex:1;min-width:0"><b>'+esc(r.namaLengkap||r.namaPanggilan||"-")+'</b> <span class="small muted">('+esc(r.namaPanggilan||"")+' · '+esc(r.bulanTahun||"-")+')</span><br><span class="mono small">'+formatRupiah(r.nominal||0)+'</span> '+(r.fotoBukti?'<button class="btn sm" onclick="zoomFoto(\''+esc(r.fotoBukti).replace(/'/g,"")+'\',\'Bukti SPP '+esc(r.namaPanggilan||"")+'\')">Lihat Bukti</button>':"")+'</div><span class="pill '+pillCls+'">'+esc(st)+'</span>';
+      h+='<div class="act"><div style="flex:1;min-width:0"><b>'+esc(r.namaLengkap||r.namaPanggilan||"-")+'</b> <span class="small muted">('+esc(r.namaPanggilan||"")+' · '+esc(r.bulanTahun||"-")+')</span><br><span class="mono small">'+formatRupiah(r.nominal||0)+'</span> '+(r.fotoBukti?'<button class="btn sm" onclick="zoomFoto(\''+esc(r.fotoBukti).replace(/'/g,"")+'\',\'Bukti SPP '+esc(r.namaPanggilan||"")+'\')">Lihat Bukti</button>':'<span class="small muted">Tanpa bukti</span>')+'</div><span class="pill '+pillCls+'">'+esc(st)+'</span>';
       if(r.rowIndex){
         h+='<button class="btn sm primary" onclick="verifikasiSpp('+r.rowIndex+',\'LUNAS\')">Lunas</button><button class="btn sm" onclick="verifikasiSpp('+r.rowIndex+',\'DITOLAK\')">Tolak</button><button class="btn sm danger" onclick="hapusSppBaris('+r.rowIndex+')">Hapus</button>';
       }
@@ -2552,6 +2564,34 @@ function muatMatriksSpp(){
         h+='<td><span class="pill '+cls+'">'+esc(st)+'</span></td>';
       });
       h+='<td class="mono"><b>'+(r.totalLunas||0)+'/12</b></td></tr>';
+    });
+    h+='</tbody></table></div>';
+    box.innerHTML=h;
+  }, gagalServer);
+}
+
+/* v13.8.3 — Rekap Bulanan SPP (pelatih): semua atlet + status + bukti transfer */
+function muatRekapBulananSpp(){
+  var bulan=$("sppRekapBulan").value||bulanIniYM();
+  showLoading(true,"Memuat rekap bulanan SPP…");
+  panggilBackend("getRekapBulananSppAdmin", [getToken(), bulan]).then(function(res){
+    showLoading(false);
+    if(tanganiResError(res)) return;
+    var daftar=Array.isArray(res&&res.daftar)?res.daftar:[];
+    var ring=res&&res.ringkasan?res.ringkasan:{lunas:0,pending:0,ditolak:0,belum:0,totalMasuk:0};
+    var box=$("sppRekapBulananContainer");
+    var ringBox=$("sppRekapBulananRingkasan");
+    if(ringBox) ringBox.innerHTML='<p class="small"><b>'+esc(res&&res.bulan?res.bulan:bulan)+'</b> — <span class="pill ok">'+ring.lunas+' Lunas</span> <span class="pill wait">'+ring.pending+' Pending</span> <span class="pill danger">'+ring.ditolak+' Ditolak</span> <span class="pill">'+ring.belum+' Belum Bayar</span> · Total masuk: <b class="mono">'+formatRupiah(ring.totalMasuk||0)+'</b></p>';
+    if(!daftar.length){ box.innerHTML='<p class="empty">Belum ada atlet.</p>'; return; }
+    var h='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Atlet</th><th>Status</th><th>Nominal</th><th>Bukti Transfer</th><th>Catatan</th></tr></thead><tbody>';
+    daftar.forEach(function(r){
+      var st=r.status||"BELUM BAYAR";
+      var cls=st==="LUNAS"?"ok":st==="DITOLAK"?"danger":st==="PENDING VERIFIKASI"?"wait":"";
+      h+='<tr><td><b>'+esc(r.namaLengkap||r.namaPanggilan||"-")+'</b><br><span class="small muted">'+esc(r.namaPanggilan||"")+'</span></td>';
+      h+='<td><span class="pill '+cls+'">'+esc(st)+'</span></td>';
+      h+='<td class="mono">'+(r.nominal?formatRupiah(r.nominal):"-")+'</td>';
+      h+='<td>'+(r.fotoBukti?'<button class="btn sm" onclick="zoomFoto(\''+esc(r.fotoBukti).replace(/'/g,"")+'\',\'Bukti SPP '+esc(r.namaPanggilan||"")+'\')">Lihat Bukti</button>':'<span class="small muted">—</span>')+'</td>';
+      h+='<td class="small">'+esc(r.catatan||"-")+'</td></tr>';
     });
     h+='</tbody></table></div>';
     box.innerHTML=h;
