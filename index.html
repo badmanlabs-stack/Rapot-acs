@@ -448,7 +448,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.8.5-pengingat-cybermin · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.8.6-edit-hapus-event · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -701,6 +701,11 @@ input[type=file]{font-size:13px}
         <h3>Event Lomba Dibuka</h3>
         <div class="sub">Pilih event di bawah untuk mendaftarkan atlet secara mandiri.</div>
         <div id="containerEventLombaWali"><p class="small muted">Memuat daftar event…</p></div>
+      </div>
+      <div class="card hanya-pelatih" id="cardDaftarEventPelatih" style="margin-bottom:16px">
+        <h3>Daftar Event</h3>
+        <div class="sub">Semua event yang dibuat pelatih — termasuk yang belum ada pendaftarnya. Ubah tanggal, lokasi, kategori, atau biaya lewat tombol Edit; hapus event yang tidak jadi dipakai lewat tombol Hapus.</div>
+        <div id="containerDaftarEventPelatih"><p class="small muted">Memuat daftar event…</p></div>
       </div>
       <div class="card">
         <h3>Rekap Pendaftaran (A3)</h3>
@@ -971,9 +976,15 @@ input[type=file]{font-size:13px}
 <div class="modal-back hidden" id="modalEditEventA3">
   <div class="modal" style="max-width:440px">
     <div class="modal-head"><h3>Edit Event</h3><button class="x-btn" onclick="tutupModal('modalEditEventA3')">✕</button></div>
-    <p class="m-sub">Ubah nama event &amp; biaya per nomor untuk semua pendaftaran event ini.</p>
+    <p class="m-sub">Ubah semua detail event. Bila nama diganti, nama di semua pendaftaran ikut berubah; bila biaya diganti, total biaya pendaftaran yang sudah ada ikut dihitung ulang.</p>
     <input type="hidden" id="editEventOldName">
+    <input type="hidden" id="editEventJumlahPendaftar" value="0">
     <div class="field"><label class="lbl">Nama Event Baru</label><input id="editEventNewName" class="input"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl">Tanggal</label><input type="date" id="editEventTanggal" class="input"></div>
+      <div class="field"><label class="lbl">Kategori</label><select id="editEventKategori" class="input"><option>Resmi</option><option>Fun</option><option>Krapsi</option><option>Kras</option></select></div>
+    </div>
+    <div class="field"><label class="lbl">Lokasi</label><input id="editEventLokasi" class="input" placeholder="cth: Kolam Renang Tirta Kencana"></div>
     <div class="field"><label class="lbl">Biaya per Nomor (Rp)</label><input type="number" id="editEventBiayaGlobal" class="input" min="0" step="1000"></div>
     <div class="m-actions">
       <button class="btn danger" onclick="prosesHapusEventA3()">🗑 Hapus Event</button>
@@ -2924,6 +2935,7 @@ function bukaModalEditPendaftaranAtlet(namaAtletKey, namaEvent){
 }
 function bukaModalRekapA3Data(){
   if(isWali()) muatEventLombaUntukWali();
+  if(isPelatih()) muatDaftarEventPelatih();
   var sel=$("selectFilterEventA3");
   sel.innerHTML='<option value="all">-- Memuat Event... --</option>';
   panggilBackend("getDaftarEventLomba", [getToken()]).then(function(listEvent){
@@ -2981,6 +2993,63 @@ function renderEventLombaWaliCards(){
   });
   h+='</div>';
   box.innerHTML=h;
+}
+/* ---------- Daftar Event (Pelatih) — v13.8.6: Edit + Hapus Event ---------- */
+function muatDaftarEventPelatih(){
+  if(!isPelatih()) return;
+  var box=$("containerDaftarEventPelatih");
+  if(box) box.innerHTML='<p class="small muted">Memuat daftar event…</p>';
+  panggilBackend("getDaftarEventLombaDetail", [getToken()]).then(function(list){
+    if(tanganiResError(list)) return;
+    globalEventLombaDetailList=Array.isArray(list)?list:[];
+    renderDaftarEventPelatih();
+  }, function(){
+    if(box) box.innerHTML='<p class="small muted">Gagal memuat daftar event.</p>';
+  });
+}
+function renderDaftarEventPelatih(){
+  var box=$("containerDaftarEventPelatih");
+  if(!box) return;
+  if(!globalEventLombaDetailList.length){
+    box.innerHTML='<p class="empty">Belum ada event. Buat lewat tombol "+ Tambah Event" di atas.</p>';
+    return;
+  }
+  var h='<div class="grid2">';
+  globalEventLombaDetailList.forEach(function(ev){
+    var infoParts=[];
+    if(ev.tanggal) infoParts.push(esc(formatKeIndo(ev.tanggal)));
+    if(ev.kategori) infoParts.push(esc(ev.kategori));
+    if(ev.lokasi) infoParts.push(esc(ev.lokasi));
+    var jml=parseInt(ev.jumlahPendaftar||0,10);
+    var namaEsc=esc(ev.namaEvent||"").replace(/'/g,"\\'");
+    h+='<div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px">';
+    h+='<div><b>'+esc(ev.namaEvent||"-")+'</b>';
+    h+='<p class="small muted" style="margin-top:4px">'+(infoParts.length?infoParts.join(" · "):"Detail event belum lengkap")+'</p>';
+    h+='<p class="mono" style="margin-top:6px;font-weight:700;color:var(--accent)">'+formatRupiah(ev.biayaPerNomor||0)+' / nomor</p>';
+    h+='<p class="small muted">'+jml+' atlet terdaftar</p></div>';
+    h+='<div style="display:flex;gap:8px"><button class="btn sm" onclick="bukaModalEditEventA3(\''+namaEsc+'\','+(ev.biayaPerNomor||50000)+')">✏️ Edit</button><button class="btn sm danger" onclick="prosesHapusEventDariDaftar(\''+namaEsc+'\','+jml+')">🗑 Hapus</button></div>';
+    h+='</div>';
+  });
+  h+='</div>';
+  box.innerHTML=h;
+}
+function prosesHapusEventDariDaftar(namaEvent, jumlahPendaftar){
+  if(!isPelatih()||!namaEvent) return;
+  var jml=parseInt(jumlahPendaftar||0,10);
+  var pesan=jml>0
+    ? 'Event "'+namaEvent+'" memiliki '+jml+' atlet terdaftar. Menghapus event akan menghapus juga SEMUA pendaftaran atlet tersebut secara permanen.'
+    : 'Event "'+namaEvent+'" belum memiliki pendaftar. Event akan dihapus permanen.';
+  showConfirm("Hapus Event?",pesan,"Ya, Hapus Event").then(function(ya){
+    if(!ya) return;
+    showLoading(true,"Menghapus event…");
+    panggilBackend("hapusEventA3", [getToken(), namaEvent]).then(function(res){
+      showLoading(false);
+      if(tanganiResError(res)) return;
+      toast(res.success||"Event berhasil dihapus.");
+      muatDaftarEventPelatih();
+      bukaModalRekapA3Data();
+    }, gagalServer);
+  });
 }
 function isiSelectEventWali(eventTerpilih){
   var sel=$("waliPdfSelectEvent");
@@ -3356,32 +3425,67 @@ function downloadExcelA3(){
   XLSX.writeFile(wb, namaFile);
   toast("Excel A3 diunduh: "+namaFile);
 }
-function bukaModalEditEventA3(namaEventLama, biayaCurrent){
-  if(!isPelatih()) return;
-  $("editEventOldName").value=namaEventLama;
-  $("editEventNewName").value=namaEventLama;
-  $("editEventBiayaGlobal").value=biayaCurrent||50000;
+/* v13.8.6 — isi form edit dari detail event (semua field create: nama, tanggal, lokasi, kategori, biaya). */
+function tanggalKeInputDate(str){
+  var s=String(str||"").trim();
+  var iso=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(iso) return iso[1]+"-"+("0"+iso[2]).slice(-2)+"-"+("0"+iso[3]).slice(-2);
+  var dmy=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(dmy) return dmy[3]+"-"+("0"+dmy[2]).slice(-2)+"-"+("0"+dmy[1]).slice(-2);
+  return "";
+}
+function isiFormEditEvent(detail){
+  $("editEventOldName").value=detail.namaEvent||"";
+  $("editEventNewName").value=detail.namaEvent||"";
+  $("editEventTanggal").value=tanggalKeInputDate(detail.tanggal);
+  $("editEventLokasi").value=detail.lokasi||"";
+  var kat=detail.kategori||"Resmi";
+  $("editEventKategori").value=["Resmi","Fun","Krapsi","Kras"].indexOf(kat)>-1?kat:"Resmi";
+  $("editEventBiayaGlobal").value=(detail.biayaPerNomor===undefined||detail.biayaPerNomor===null)?50000:detail.biayaPerNomor;
+  $("editEventJumlahPendaftar").value=parseInt(detail.jumlahPendaftar||0,10);
   bukaModal("modalEditEventA3");
+}
+function bukaModalEditEventA3(namaEventLama, biayaCurrent, detail){
+  if(!isPelatih()) return;
+  if(detail){ isiFormEditEvent(detail); return; }
+  var cached=(globalEventLombaDetailList||[]).find(function(ev){ return String(ev.namaEvent||"").toUpperCase()===String(namaEventLama||"").toUpperCase(); });
+  if(cached){ isiFormEditEvent(cached); return; }
+  showLoading(true,"Memuat detail event…");
+  panggilBackend("getDaftarEventLombaDetail", [getToken()]).then(function(list){
+    showLoading(false);
+    if(tanganiResError(list)) return;
+    globalEventLombaDetailList=Array.isArray(list)?list:[];
+    var found=globalEventLombaDetailList.find(function(ev){ return String(ev.namaEvent||"").toUpperCase()===String(namaEventLama||"").toUpperCase(); });
+    if(found) isiFormEditEvent(found);
+    else isiFormEditEvent({namaEvent:namaEventLama, biayaPerNomor:biayaCurrent||50000, jumlahPendaftar:0});
+  }, gagalServer);
 }
 function prosesSimpanEditEventA3(){
   if(!isPelatih()) return;
   var oldName=$("editEventOldName").value;
   var newName=$("editEventNewName").value.trim();
-  var newBiaya=parseInt($("editEventBiayaGlobal").value,10)||0;
+  var newBiaya=parseInt($("editEventBiayaGlobal").value,10);
   if(!newName){ showAlert("Perhatian","Nama Event Baru tidak boleh kosong!"); return; }
-  showLoading(true,"Memperbarui Informasi Event A3…");
-  panggilBackend("editEventA3Header", [getToken(), oldName, newName, newBiaya]).then(function(res){
+  if(isNaN(newBiaya)||newBiaya<0){ showAlert("Perhatian","Biaya per nomor tidak valid."); return; }
+  var paket={namaEvent:newName, tanggal:$("editEventTanggal").value||"", lokasi:($("editEventLokasi").value||"").trim(), kategori:$("editEventKategori").value||"", biayaPerNomor:newBiaya};
+  showLoading(true,"Memperbarui event…");
+  panggilBackend("editEventLomba", [getToken(), oldName, paket]).then(function(res){
     showLoading(false);
     if(tanganiResError(res)) return;
-    toast(res.success||"Informasi event berhasil diperbarui.");
+    toast(res.success||"Event berhasil diperbarui.");
     tutupModal("modalEditEventA3");
+    muatDaftarEventPelatih();
     bukaModalRekapA3Data();
   }, gagalServer);
 }
 function prosesHapusEventA3(){
   if(!isPelatih()) return;
   var eventName=$("editEventOldName").value;
-  showConfirm("Hapus Event?","Event \""+eventName+"\" beserta SEMUA pendaftarannya akan dihapus permanen.","Ya, Hapus Event").then(function(ya){
+  var jml=parseInt($("editEventJumlahPendaftar").value||"0",10);
+  var pesan=jml>0
+    ? 'Event "'+eventName+'" memiliki '+jml+' atlet terdaftar. Menghapus event akan menghapus juga SEMUA pendaftaran atlet tersebut secara permanen.'
+    : 'Event "'+eventName+'" belum memiliki pendaftar. Event akan dihapus permanen.';
+  showConfirm("Hapus Event?",pesan,"Ya, Hapus Event").then(function(ya){
     if(!ya) return;
     showLoading(true,"Menghapus event…");
     panggilBackend("hapusEventA3", [getToken(), eventName]).then(function(res){
@@ -3389,6 +3493,7 @@ function prosesHapusEventA3(){
       if(tanganiResError(res)) return;
       toast(res.success||"Event berhasil dihapus.");
       tutupModal("modalEditEventA3");
+      muatDaftarEventPelatih();
       bukaModalRekapA3Data();
     }, gagalServer);
   });
