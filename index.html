@@ -448,7 +448,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.8.7-konfirmasi-bayar-lomba · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.8.8-riwayat-konfirmasi-bayar · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -3301,7 +3301,7 @@ function hapusPendaftaranLombaByIndex(idx){
     }});
   });
 }
-/* ---------- Konfirmasi Pembayaran Lomba (v13.8.7) ---------- */
+/* ---------- Konfirmasi Pembayaran Lomba (v13.8.7, riwayat v13.8.8) ---------- */
 var konfirmasiBayarLombaEventAktif="";
 function bukaModalKonfirmasiBayarLomba(namaEvent, totalBiaya){
   if(!isWali()) return;
@@ -3349,6 +3349,19 @@ function muatKonfirmasiBayarLombaCoach(){
           +'</div><span class="pill wait">Menunggu</span>'
           +'<button class="btn sm primary" onclick="verifikasiBayarLomba('+r.rowIndex+',\'Diterima\')">Terima</button>'
           +'<button class="btn sm danger" onclick="verifikasiBayarLomba('+r.rowIndex+',\'Ditolak\')">Tolak</button></div>';
+      });
+    }
+    var riwayat=(res&&Array.isArray(res.riwayat))?res.riwayat:[];
+    h+='<h4 style="margin:16px 0 8px">Riwayat Konfirmasi</h4>';
+    if(!riwayat.length){
+      h+='<p class="empty">Belum ada riwayat konfirmasi pembayaran.</p>';
+    } else {
+      riwayat.forEach(function(r){
+        var diterima=r.statusKonfirmasi==="Diterima";
+        h+='<div class="act"><div style="flex:1;min-width:0"><b>'+esc(r.namaAtlet||"-")+'</b> <span class="small muted">('+esc(r.namaEvent||"-")+')</span><br>'
+          +'<span class="small"><b class="mono">'+formatRupiah(r.nominal||0)+'</b> · Diverifikasi '+esc(r.waktuVerifikasi||"-")+(r.diverifikasiOleh?' oleh '+esc(r.diverifikasiOleh):'')+'</span> '
+          +(r.fotoBukti?'<button class="btn sm" onclick="zoomFoto(\''+esc(r.fotoBukti).replace(/'/g,"")+'\',\'Bukti Bayar Lomba '+esc(r.namaAtlet||"")+'\')">Lihat Bukti</button>':'<span class="small muted">Tanpa bukti</span>')
+          +'</div><span class="pill '+(diterima?'ok':'danger')+'">'+esc(r.statusKonfirmasi||"-")+'</span></div>';
       });
     }
     box.innerHTML=h;
