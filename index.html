@@ -448,7 +448,7 @@ input[type=file]{font-size:13px}
     <div class="side-foot">
       <div id="badgeAkses" class="badge-role coach">PELATIH</div>
       <div class="small muted" id="txtUserAktif">—</div>
-      <div class="small muted">ACS HUB v13.8.6-edit-hapus-event · Tema Kolam Renang</div>
+      <div class="small muted">ACS HUB v13.8.7-konfirmasi-bayar-lomba · Tema Kolam Renang</div>
       <div>
         <div class="small muted" style="margin-bottom:6px">Tema</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -706,6 +706,11 @@ input[type=file]{font-size:13px}
         <h3>Daftar Event</h3>
         <div class="sub">Semua event yang dibuat pelatih — termasuk yang belum ada pendaftarnya. Ubah tanggal, lokasi, kategori, atau biaya lewat tombol Edit; hapus event yang tidak jadi dipakai lewat tombol Hapus.</div>
         <div id="containerDaftarEventPelatih"><p class="small muted">Memuat daftar event…</p></div>
+      </div>
+      <div class="card hanya-pelatih" id="cardKonfirmasiBayarLomba" style="margin-bottom:16px">
+        <h3>Konfirmasi Pembayaran Masuk</h3>
+        <div class="sub">Bukti transfer biaya lomba dari wali — Terima untuk mengubah status jadi Lunas, Tolak untuk mengembalikan ke Belum Lunas.</div>
+        <div id="containerKonfirmasiBayarLomba"><p class="small muted">Memuat…</p></div>
       </div>
       <div class="card">
         <h3>Rekap Pendaftaran (A3)</h3>
@@ -995,7 +1000,18 @@ input[type=file]{font-size:13px}
   </div>
 </div>
 
-<!-- ===== MODAL: BUKU ACARA (ANALISIS PDF) ===== -->
+<!-- ===== MODAL: KONFIRMASI BAYAR LOMBA (WALI) v13.8.7 ===== -->
+    <div class="modal-back hidden" id="konfirmasiBayarLombaModal">
+      <div class="modal">
+        <div class="modal-head"><h3>Konfirmasi Bayar Lomba</h3><button class="x-btn" onclick="tutupModal('konfirmasiBayarLombaModal')">✕</button></div>
+        <p class="m-sub">Event: <b id="kblNamaEvent">-</b>. Kirim bukti transfer biaya lomba, pelatih akan memverifikasi.</p>
+        <div class="field"><label class="lbl">Nominal (Rp)</label><input type="number" id="kblNominal" class="input" min="1" step="1000"></div>
+        <div class="field"><label class="lbl">Foto Bukti Transfer (wajib)</label><input type="file" id="kblFotoBukti" accept="image/*" class="input"></div>
+        <button class="btn primary" onclick="kirimKonfirmasiBayarLomba()">Kirim Konfirmasi</button>
+      </div>
+    </div>
+
+    <!-- ===== MODAL: BUKU ACARA (ANALISIS PDF) ===== -->
 <div class="modal-back hidden" id="bukuAcaraModal">
   <div class="modal wide">
     <div class="modal-head"><h3>Analisis Buku Acara (PDF)</h3><button class="x-btn" onclick="tutupModal('bukuAcaraModal')">✕</button></div>
@@ -2936,6 +2952,7 @@ function bukaModalEditPendaftaranAtlet(namaAtletKey, namaEvent){
 function bukaModalRekapA3Data(){
   if(isWali()) muatEventLombaUntukWali();
   if(isPelatih()) muatDaftarEventPelatih();
+  if(isPelatih()) muatKonfirmasiBayarLombaCoach();
   var sel=$("selectFilterEventA3");
   sel.innerHTML='<option value="all">-- Memuat Event... --</option>';
   panggilBackend("getDaftarEventLomba", [getToken()]).then(function(listEvent){
@@ -3284,6 +3301,69 @@ function hapusPendaftaranLombaByIndex(idx){
     }});
   });
 }
+/* ---------- Konfirmasi Pembayaran Lomba (v13.8.7) ---------- */
+var konfirmasiBayarLombaEventAktif="";
+function bukaModalKonfirmasiBayarLomba(namaEvent, totalBiaya){
+  if(!isWali()) return;
+  konfirmasiBayarLombaEventAktif=namaEvent||"";
+  $("kblNamaEvent").textContent=namaEvent||"-";
+  $("kblNominal").value=parseInt(totalBiaya||0,10)||0;
+  $("kblFotoBukti").value="";
+  bukaModal("konfirmasiBayarLombaModal");
+}
+function kirimKonfirmasiBayarLomba(){
+  var nominal=parseInt($("kblNominal").value,10)||0;
+  if(!konfirmasiBayarLombaEventAktif||nominal<=0){ showAlert("Perhatian","Nominal (> 0) wajib diisi."); return; }
+  var fileInput=$("kblFotoBukti");
+  if(!fileInput||!fileInput.files.length){ showAlert("Perhatian","Foto bukti transfer wajib diunggah."); return; }
+  var paket={namaEvent:konfirmasiBayarLombaEventAktif, nominal:nominal, fotoBukti:""};
+  showLoading(true,"Mengompresi bukti foto…");
+  kompresGambarBase64(fileInput.files[0],800,800,0.7,function(b64){
+    paket.fotoBukti=b64||"";
+    panggilServer("submitKonfirmasiBayarLombaWali",[getToken(), paket],{ pesan:"Mengirim konfirmasi pembayaran…", autoRetry:false, onSukses:function(res){
+      showLoading(false);
+      if(tanganiResError(res)) return;
+      toast(res.success||"Konfirmasi pembayaran terkirim, menunggu verifikasi pelatih.");
+      tutupModal("konfirmasiBayarLombaModal");
+      muatDataRekapA3SesuaiEvent();
+    }});
+  });
+}
+function muatKonfirmasiBayarLombaCoach(){
+  if(!isPelatih()) return;
+  var box=$("containerKonfirmasiBayarLomba");
+  if(!box) return;
+  panggilServer("getDaftarKonfirmasiBayarLombaCoach",[getToken()],{ pesan:"Memuat konfirmasi pembayaran lomba…", autoRetry:true, onSukses:function(res){
+    showLoading(false);
+    if(tanganiResError(res)) return;
+    var daftar=(res&&Array.isArray(res.daftar))?res.daftar:[];
+    var ring=(res&&res.ringkasan)?res.ringkasan:{menunggu:0,totalLunas:0,totalTagihan:0};
+    var h='<p class="small" style="margin-bottom:10px"><b>'+ring.menunggu+'</b> menunggu verifikasi · Sudah lunas <b class="mono">'+formatRupiah(ring.totalLunas||0)+'</b> dari total tagihan <b class="mono">'+formatRupiah(ring.totalTagihan||0)+'</b></p>';
+    if(!daftar.length){
+      h+='<p class="empty">Tidak ada konfirmasi pembayaran yang menunggu.</p>';
+    } else {
+      daftar.forEach(function(r){
+        h+='<div class="act"><div style="flex:1;min-width:0"><b>'+esc(r.namaAtlet||"-")+'</b> <span class="small muted">('+esc(r.namaEvent||"-")+')</span><br>'
+          +'<span class="small">Klaim <b class="mono">'+formatRupiah(r.nominal||0)+'</b> · Tagihan <span class="mono">'+formatRupiah(r.totalTagihan||0)+'</span> · '+esc(r.timestamp||"")+'</span> '
+          +(r.fotoBukti?'<button class="btn sm" onclick="zoomFoto(\''+esc(r.fotoBukti).replace(/'/g,"")+'\',\'Bukti Bayar Lomba '+esc(r.namaAtlet||"")+'\')">Lihat Bukti</button>':'<span class="small muted">Tanpa bukti</span>')
+          +'</div><span class="pill wait">Menunggu</span>'
+          +'<button class="btn sm primary" onclick="verifikasiBayarLomba('+r.rowIndex+',\'Diterima\')">Terima</button>'
+          +'<button class="btn sm danger" onclick="verifikasiBayarLomba('+r.rowIndex+',\'Ditolak\')">Tolak</button></div>';
+      });
+    }
+    box.innerHTML=h;
+  }});
+}
+function verifikasiBayarLomba(rowIndex, keputusan){
+  if(!isPelatih()) return;
+  panggilServer("prosesVerifikasiBayarLombaCoach",[getToken(), rowIndex, keputusan],{ pesan:"Memverifikasi pembayaran lomba…", autoRetry:false, onSukses:function(res){
+    showLoading(false);
+    if(tanganiResError(res)) return;
+    toast(res.success||"Konfirmasi pembayaran diproses.");
+    muatKonfirmasiBayarLombaCoach();
+    muatDataRekapA3SesuaiEvent();
+  }});
+}
 function renderRingkasanSemuaEvent(dataList){
   var container=$("containerTabelA3");
   if(!dataList||!dataList.length){ container.innerHTML='<p class="empty">Belum ada data pendaftaran lomba yang dicatat.</p>'; $("txtCountA3").innerText="0"; return; }
@@ -3378,6 +3458,7 @@ function renderTabelMatriksA3(dataList){
         aksiTd='<button class="btn sm" onclick="bukaModalEditPendaftaranAtlet(\''+esc(item.namaAtlet).replace(/'/g,"\\'")+'\',\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Edit</button> <button class="btn sm danger" onclick="hapusPendaftaranLombaByIndex('+idx+')">Hapus</button>';
       } else if(isWali()){
         aksiTd='<button class="btn sm" onclick="bukaModalUbahLombaWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Ubah</button> <button class="btn sm danger" onclick="prosesBatalPendaftaranWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Batal</button>';
+        if(item.statusBayar==="Belum Lunas") aksiTd+=' <button class="btn sm primary" onclick="bukaModalKonfirmasiBayarLomba(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\','+(item.totalBiaya||0)+')">Konfirmasi Bayar</button>';
       }
       h+='<td style="white-space:nowrap">'+aksiTd+'</td></tr>';
     });
@@ -3391,7 +3472,7 @@ function renderTabelMatriksA3(dataList){
       h+='<div style="margin:8px 0">'+noms.map(function(n){ return '<span class="pill info" style="margin:0 4px 4px 0">'+esc(n.trim())+'</span>'; }).join("")+'</div>';
       h+='<p class="small"><b>'+(item.totalNomor||0)+' nomor</b> · <span class="mono">'+formatRupiah(item.totalBiaya||0)+'</span>'+(isPelatih()?' · HP: '+esc(item.noHpWali||"-"):"")+'</p>';
       if(isPelatih()) h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="bukaModalEditPendaftaranAtlet(\''+esc(item.namaAtlet).replace(/'/g,"\\'")+'\',\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Edit Nomor</button><button class="btn sm danger" onclick="hapusPendaftaranLombaByIndex('+idx+')">Hapus</button></div>';
-      else if(isWali()) h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="bukaModalUbahLombaWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Ubah Nomor</button><button class="btn sm danger" onclick="prosesBatalPendaftaranWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Batal</button></div>';
+      else if(isWali()){ h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="bukaModalUbahLombaWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Ubah Nomor</button><button class="btn sm danger" onclick="prosesBatalPendaftaranWali(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\')">Batal</button>'; if(item.statusBayar==="Belum Lunas") h+='<button class="btn sm primary" onclick="bukaModalKonfirmasiBayarLomba(\''+esc(item.namaEvent||"").replace(/'/g,"\\'")+'\','+(item.totalBiaya||0)+')">Konfirmasi Bayar</button>'; h+='</div>'; }
       h+='</div>';
     });
     h+='</div>';
